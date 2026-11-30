@@ -61,7 +61,14 @@ Ambient radial gradients are painted behind the page (`body::before`) so the gla
 ## Getting started
 
 ```bash
-cp .env.example .env        # fill in Neon URL, AUTH_SECRET, CRON_SECRET, ADMIN_MATRICS
+cat > .env <<'EOF'          # create .env directly (never committed) — DATABASE_URL, DIRECT_URL, AUTH_SECRET, CRON_SECRET, ADMIN_MATRICS, GEMINI_API_KEY
+DATABASE_URL="postgresql://USER:PASSWORD@HOST-pooler/neondb?sslmode=require&pgbouncer=true"
+DIRECT_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
+AUTH_SECRET="$(openssl rand -hex 32)"
+CRON_SECRET="$(openssl rand -hex 24)"
+ADMIN_MATRICS=""
+GEMINI_API_KEY=""
+EOF
 npm install
 npm run db:push             # prisma schema push (scripts/db-push.ts)
 npm run dev
