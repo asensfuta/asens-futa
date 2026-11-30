@@ -50,7 +50,7 @@ Ambient radial gradients are painted behind the page (`body::before`) so the gla
 - **Tailwind CSS 4** + `tw-animate-css`
 - **Prisma ORM** → **Neon Postgres** (pooled + direct endpoints)
 - **Auth**: custom signed session cookies (HMAC, `AUTH_SECRET`) issued only after ID verification
-- **Vision/OCR**: Google Gemini (`gemini-2.0-flash`) → Tesseract.js fallback
+- **Vision/OCR**: Google Gemini (`gemini-3-flash-preview`) → Tesseract.js fallback
 - **Images**: `@vercel/og` (Satori) for winner cards; local media storage via `/api/media`
 - **Cron**: Vercel Cron via `vercel.json`
 

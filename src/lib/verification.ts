@@ -95,9 +95,12 @@ async function verifyWithGemini(buffer: Buffer, mime: string): Promise<Extracted
   if (!apiKey) return null;
   try {
     const { GoogleGenAI } = await import("@google/genai");
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { apiVersion: "v1beta" },
+    });
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash",
+      model: process.env.GEMINI_MODEL ?? "gemini-3-flash-preview",
       contents: {
         role: "user",
         parts: [
