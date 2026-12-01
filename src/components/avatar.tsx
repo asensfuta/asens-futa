@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils";
-import { initialsOf } from "@/lib/utils";
+import { cn, initialsOf } from "@/lib/utils";
+import { mediaUrl } from "@/lib/media-url";
 
 export function Avatar({
   mediaId,
@@ -12,6 +12,8 @@ export function Avatar({
   className?: string;
   ringClass?: string;
 }) {
+  const src = mediaUrl(mediaId, { avatar: true });
+
   return (
     <span
       className={cn(
@@ -20,10 +22,9 @@ export function Avatar({
         className
       )}
     >
-      {mediaId ? (
-         
+      {src ? (
         <img
-          src={`/api/media/${mediaId}`}
+          src={src}
           alt={`${name} avatar`}
           className="h-full w-full object-cover"
         />

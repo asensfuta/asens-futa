@@ -11,7 +11,7 @@ export function SiteFooter() {
             <div className="leading-tight">
               <p className="font-display text-sm font-medium tracking-tight">ASENS FUTA</p>
               <p className="mt-1 max-w-[26ch] text-xs text-muted-foreground">
-                Software Engineering, FUTA — building in public, one week at a time.
+                Software Engineering, FUTA. Building in public, one week at a time.
               </p>
             </div>
           </div>

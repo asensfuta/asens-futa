@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
-    return NextResponse.json({ ok: true, id: result.id, url: `/api/media/${result.id}` });
+    return NextResponse.json({ ok: true, id: result.id, url: result.url });
   } catch (error) {
     console.error("[api/media]", error);
     return NextResponse.json({ error: "Upload failed." }, { status: 500 });

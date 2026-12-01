@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
 import { fetchGitHubProfile } from "@/lib/github";
+import { isValidMediaRef } from "@/lib/media";
 import { isValidHttpUrl } from "@/lib/utils";
 
 export const runtime = "nodejs";
@@ -65,8 +66,8 @@ export async function PATCH(req: NextRequest) {
   if (body.avatarMediaId !== undefined) {
     const mediaId = typeof body.avatarMediaId === "string" ? body.avatarMediaId : "";
     if (mediaId) {
-      const media = await db.media.findUnique({ where: { id: mediaId }, select: { id: true } });
-      if (!media) return NextResponse.json({ error: "Avatar image not found." }, { status: 400 });
+      const valid = await isValidMediaRef(mediaId);
+      if (!valid) return NextResponse.json({ error: "Avatar image not found." }, { status: 400 });
     }
     data.avatarMediaId = mediaId || null;
   }

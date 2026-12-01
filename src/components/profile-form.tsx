@@ -108,7 +108,7 @@ export function ProfileForm({ student }: { student: StudentProp }) {
       setMessage("Profile saved.");
       router.refresh();
     } catch {
-      setError("Network error — try again.");
+      setError("Network error. Please try again.");
     } finally {
       setSaving(false);
     }

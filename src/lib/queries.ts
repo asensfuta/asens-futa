@@ -212,3 +212,87 @@ export async function getWinnerBadgesFor(studentId: string) {
     orderBy: { awardedAt: "desc" },
   });
 }
+
+export type BuilderDirectoryEntry = {
+  id: string;
+  fullName: string;
+  matricNumber: string;
+  level: string | null;
+  bio: string | null;
+  avatarMediaId: string | null;
+  githubUsername: string | null;
+  techStack: string[];
+  launches: number;
+  totalUpvotes: number;
+  wins: number;
+  shipStreak: number;
+};
+
+/** All verified builders with aggregated wins, upvotes, launches, and ship streaks. */
+export async function getBuildersDirectory(): Promise<BuilderDirectoryEntry[]> {
+  const [students, cycles] = await Promise.all([
+    db.student.findMany({
+      select: {
+        id: true,
+        fullName: true,
+        matricNumber: true,
+        level: true,
+        bio: true,
+        avatarMediaId: true,
+        githubUsername: true,
+        techStack: true,
+        projects: {
+          where: { disqualified: false },
+          select: {
+            cycleId: true,
+            _count: { select: { votes: true } },
+          },
+        },
+        _count: { select: { wins: true } },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    db.cycle.findMany({
+      orderBy: { startDate: "desc" },
+      select: { id: true },
+    }),
+  ]);
+
+  const cycleOrder = cycles.map((c) => c.id);
+
+  return students.map((s) => {
+    const shippedCycles = new Set(s.projects.map((p) => p.cycleId));
+    const totalUpvotes = s.projects.reduce((sum, p) => sum + p._count.votes, 0);
+
+    // Compute current ship streak (allowing the latest/active cycle to be unshipped yet)
+    let shipStreak = 0;
+    let started = false;
+    for (let i = 0; i < cycleOrder.length; i++) {
+      const cid = cycleOrder[i];
+      if (shippedCycles.has(cid)) {
+        started = true;
+        shipStreak += 1;
+      } else if (i === 0 && !started) {
+        // Active week hasn't been shipped to yet; check streak from previous week
+        continue;
+      } else {
+        break;
+      }
+    }
+
+    return {
+      id: s.id,
+      fullName: s.fullName,
+      matricNumber: s.matricNumber,
+      level: s.level,
+      bio: s.bio,
+      avatarMediaId: s.avatarMediaId,
+      githubUsername: s.githubUsername,
+      techStack: s.techStack,
+      launches: s.projects.length,
+      totalUpvotes,
+      wins: s._count.wins,
+      shipStreak,
+    };
+  });
+}

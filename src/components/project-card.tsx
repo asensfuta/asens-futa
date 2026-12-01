@@ -5,13 +5,14 @@ import { Avatar } from "./avatar";
 import { TechPills } from "./tech-pills";
 import { UpvoteButton } from "./upvote-button";
 import { cn, initialsOf, levelLabel } from "@/lib/utils";
+import { mediaUrl } from "@/lib/media-url";
 
 function Thumb({ project }: { project: RankedProject }) {
-  if (project.thumbnailMediaId) {
+  const src = mediaUrl(project.thumbnailMediaId);
+  if (src) {
     return (
-       
       <img
-        src={`/api/media/${project.thumbnailMediaId}`}
+        src={src}
         alt={`${project.title} thumbnail`}
         className="h-full w-full object-cover"
       />

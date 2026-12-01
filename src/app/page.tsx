@@ -5,7 +5,7 @@ import { getRankedProjectsForCycle } from "@/lib/queries";
 import { getCurrentStudent } from "@/lib/auth";
 import { Hero } from "@/components/hero";
 import { Podium } from "@/components/podium";
-import { ProjectCard } from "@/components/project-card";
+import { LaunchFeed } from "@/components/launch-feed";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,6 @@ export default async function HomePage() {
     cycle.status === "ACTIVE" && new Date(cycle.endDate).getTime() > Date.now();
 
   const top3 = projects.slice(0, 3);
-  const rest = projects.slice(3);
 
   return (
     <div>
@@ -38,7 +37,7 @@ export default async function HomePage() {
             Top 3 · {cycleLabel(cycle)}
           </span>
         </div>
-        <Podium top3={top3} />
+        <Podium top3={top3} votingOpen={votingOpen} viewerId={student?.id ?? null} />
 
         {/* Ranked feed */}
         <div className="mt-14">
@@ -67,17 +66,11 @@ export default async function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
-              {rest.map((project, i) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  rank={i + 4}
-                  votingOpen={votingOpen}
-                  viewerId={student?.id ?? null}
-                />
-              ))}
-            </div>
+            <LaunchFeed
+              projects={projects}
+              votingOpen={votingOpen}
+              viewerId={student?.id ?? null}
+            />
           )}
         </div>
 
@@ -89,7 +82,7 @@ export default async function HomePage() {
               {
                 icon: SealCheck,
                 title: "Verify your ID",
-                body: "Snap your FUTA student ID card. We extract your name and SEN/XX/XXXX matric number automatically — no passwords.",
+                body: "Snap your FUTA student ID card. We extract your name and SEN/XX/XXXX matric number automatically, with no passwords.",
               },
               {
                 icon: Rocket,

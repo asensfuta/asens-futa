@@ -83,7 +83,7 @@ export function VerifyClient({
       setResult(data);
       if (data.status === "ok" && data.fields) setEdited({ ...data.fields });
     } catch {
-      setResult({ status: "rejected", reason: "Network error — please try again." });
+      setResult({ status: "rejected", reason: "Network error. Please try again." });
     } finally {
       setVerifying(false);
     }
@@ -111,7 +111,7 @@ export function VerifyClient({
       router.push("/");
       router.refresh();
     } catch {
-      setCompleteError("Network error — please try again.");
+      setCompleteError("Network error. Please try again.");
     } finally {
       setCompleting(false);
     }
@@ -180,7 +180,7 @@ export function VerifyClient({
       <div className="glass mt-6 flex items-start gap-2.5 rounded-2xl p-4">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Your card photo is processed and immediately discarded — only your
+          Your card photo is processed and immediately discarded. Only your
           verified name and matric number are stored, with a one-way hash of
           the card image for re-verification.
         </p>
@@ -300,7 +300,7 @@ export function VerifyClient({
                 {result.reason}
               </p>
               <p className="mt-2 font-mono text-[11px] text-subtle">
-                Accepted format: SEN/XX/XXXX — e.g. SEN/25/7497
+                Accepted format: SEN/XX/XXXX (e.g. SEN/25/7497)
               </p>
             </div>
           </div>
@@ -374,7 +374,7 @@ export function VerifyClient({
               </>
             ) : result.returningStudent ? (
               <>
-                <Lock className="h-4 w-4" /> Welcome back — sign in
+                <Lock className="h-4 w-4" /> Welcome back, sign in
               </>
             ) : (
               <>

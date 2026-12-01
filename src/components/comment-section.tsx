@@ -35,7 +35,7 @@ export function CommentSection({
 
   async function submit() {
     if (text.trim().length < 2) {
-      setError("Say a little more — at least 2 characters.");
+      setError("Say a little more (at least 2 characters).");
       return;
     }
     setBusy(true);
@@ -55,7 +55,7 @@ export function CommentSection({
       setText("");
       router.refresh();
     } catch {
-      setError("Network error — try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -80,7 +80,7 @@ export function CommentSection({
             id="comment"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Drop a note for the builder — what did you like, what would you ship next?"
+            placeholder="Drop a note for the builder: what did you like, what would you ship next?"
             rows={3}
             maxLength={600}
             className="frost-pill w-full resize-none rounded-2xl px-4 py-3 text-sm"

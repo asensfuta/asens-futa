@@ -23,10 +23,24 @@ export async function generateMetadata({
   const normalized = matric.replace(/-/g, "/");
   const student = await db.student.findUnique({
     where: { matricNumber: normalized },
-    select: { fullName: true },
+    select: { fullName: true, bio: true },
   });
   return student
-    ? { title: `${student.fullName} · ${normalized}` }
+    ? {
+        title: `${student.fullName} · ${normalized}`,
+        description: student.bio ?? `${student.fullName} on ASENS Builder of the Week`,
+        openGraph: {
+          title: `${student.fullName} · ${normalized}`,
+          description: student.bio ?? `Verified FUTA Software Engineering builder`,
+          images: [`/api/og/builder/${matric}`],
+        },
+        twitter: {
+          card: "summary_large_image",
+          title: `${student.fullName} · ${normalized}`,
+          description: student.bio ?? `Verified FUTA Software Engineering builder`,
+          images: [`/api/og/builder/${matric}`],
+        },
+      }
     : { title: "Builder not found" };
 }
 

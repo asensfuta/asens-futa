@@ -61,10 +61,10 @@ export default async function ArchivePage({
       <div className="mb-8 flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
-            The ArchiveIcon
+            The Archive
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Every locked week lives here — winners crowned, votes frozen. The
+            Every locked week lives here, with winners crowned and votes frozen. The
             current race is on the launchpad.
           </p>
         </div>
@@ -103,7 +103,7 @@ export default async function ArchivePage({
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">
               {hasFilters
-                ? "Try clearing a filter or two — the archive only holds completed weekly cycles."
+                ? "Try clearing a filter or two. The archive only holds completed weekly cycles."
                 : "The first weekly cycle is still running. Once it locks on Monday, it moves here."}
             </p>
           </div>

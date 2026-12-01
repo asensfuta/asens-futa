@@ -131,7 +131,7 @@ export default async function AdminPage() {
                   </p>
                   <p className="mt-0.5 truncate text-sm font-medium">
                     {c.winner
-                      ? `${c.winner.student.fullName} — ${c.winner.project.title}`
+                      ? `${c.winner.student.fullName} · ${c.winner.project.title}`
                       : "No winner recorded"}
                   </p>
                 </div>
@@ -152,7 +152,7 @@ export default async function AdminPage() {
           </div>
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          Winner cards are 1200×675 PNGs with the department logo — ready to
+          Winner cards are 1200×675 PNGs with the department logo, ready to
           share on departmental channels.
         </p>
       </section>

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Trophy } from "@phosphor-icons/react/ssr";
+import { ArrowUpRight, GithubLogo, Trophy } from "@phosphor-icons/react/ssr";
 import type { RankedProject } from "@/lib/queries";
 import { Avatar } from "./avatar";
+import { UpvoteButton } from "./upvote-button";
 import { cn } from "@/lib/utils";
 
 type PodiumSlot = {
@@ -18,7 +19,15 @@ const SLOTS: PodiumSlot[] = [
   { rank: 3, metal: "bronze", metalBar: "bronze-metal", ringClass: "ring-bronze", pedestalHeight: "h-20 sm:h-24" },
 ];
 
-export function Podium({ top3 }: { top3: RankedProject[] }) {
+export function Podium({
+  top3,
+  votingOpen = false,
+  viewerId = null,
+}: {
+  top3: RankedProject[];
+  votingOpen?: boolean;
+  viewerId?: string | null;
+}) {
   const byRank = new Map<number, RankedProject>();
   top3.slice(0, 3).forEach((p, i) => byRank.set(i + 1, p));
 
@@ -26,19 +35,20 @@ export function Podium({ top3 }: { top3: RankedProject[] }) {
     <section aria-label="Top 3 podium" className="grid grid-cols-3 items-end gap-2 sm:gap-6">
       {SLOTS.map((slot) => {
         const project = byRank.get(slot.rank);
+        const isOwn = project ? viewerId !== null && project.builder.id === viewerId : false;
         return (
           <div key={slot.rank} className="flex min-w-0 flex-col items-center">
             {project ? (
-              <>
+              <div className="mb-3 flex w-full flex-col items-center text-center">
                 <Link
                   href={`/project/${project.slug}`}
-                  className="mb-3 flex w-full flex-col items-center text-center transition-opacity hover:opacity-85"
+                  className="flex w-full flex-col items-center transition-opacity hover:opacity-85"
                 >
                   <Avatar
                     mediaId={project.builder.avatarMediaId}
                     name={project.builder.fullName}
                     className={cn(
-                      "mb-3 h-16 w-16 border-2 bg-background text-lg font-medium sm:h-20 sm:w-24",
+                      "mb-3 h-16 w-16 border-2 bg-background text-lg font-medium sm:h-20 sm:w-20",
                       slot.rank === 1 && "h-20 w-20 sm:h-24 sm:w-24"
                     )}
                     ringClass={cn("ring-2 ring-offset-2 ring-offset-background", slot.ringClass)}
@@ -52,11 +62,44 @@ export function Podium({ top3 }: { top3: RankedProject[] }) {
                   <p className="mt-0.5 line-clamp-1 w-full px-1 text-xs text-muted-foreground">
                     {project.builder.fullName}
                   </p>
-                  <p className="mt-1.5 font-mono text-sm font-medium tabular-nums text-muted-foreground">
-                    {project.voteCount} <span className="text-[10px] font-normal uppercase tracking-wider text-subtle">votes</span>
-                  </p>
                 </Link>
-              </>
+
+                <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+                  <UpvoteButton
+                    projectId={project.id}
+                    initialCount={project.voteCount}
+                    initialVoted={project.hasVoted}
+                    signedIn={viewerId !== null}
+                    isOwn={isOwn}
+                    votingOpen={votingOpen}
+                    size="sm"
+                  />
+                  {project.demoUrl && (
+                    <a
+                      href={project.demoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${project.title} live demo`}
+                      title="Live demo"
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  {project.repoUrl && (
+                    <a
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${project.title} GitHub repository`}
+                      title="GitHub repository"
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                    >
+                      <GithubLogo className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
             ) : (
               <div className="mb-3 flex h-16 flex-col items-center justify-center text-center sm:h-20">
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-subtle">

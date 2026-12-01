@@ -70,7 +70,7 @@ export function VerifyModalTrigger({
 
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               This launchpad is exclusive to the Department of Software
-              Engineering, FUTA. Snap or upload your student ID card — we read
+              Engineering, FUTA. Snap or upload your student ID card to read
               your name and matric number automatically. No passwords, ever.
             </p>
             <div className="glass mt-3 flex items-start gap-2 rounded-2xl p-3">

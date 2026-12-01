@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
 import { getActiveCycle } from "@/lib/cycles";
+import { isValidMediaRef } from "@/lib/media";
 import { isValidHttpUrl, slugify, randomSuffix } from "@/lib/utils";
 
 export const runtime = "nodejs";
@@ -115,12 +116,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Tech tags must be 24 characters or fewer." }, { status: 400 });
   }
   if (thumbnailMediaId) {
-    const media = await db.media.findUnique({ where: { id: thumbnailMediaId }, select: { id: true } });
-    if (!media) return NextResponse.json({ error: "Thumbnail not found." }, { status: 400 });
+    const valid = await isValidMediaRef(thumbnailMediaId);
+    if (!valid) return NextResponse.json({ error: "Thumbnail not found." }, { status: 400 });
   }
   if (screenshotIds.length > 0) {
-    const count = await db.media.count({ where: { id: { in: screenshotIds } } });
-    if (count !== screenshotIds.length) {
+    const checks = await Promise.all(screenshotIds.map((id) => isValidMediaRef(id)));
+    if (checks.some((ok) => !ok)) {
       return NextResponse.json({ error: "One or more screenshots not found." }, { status: 400 });
     }
   }

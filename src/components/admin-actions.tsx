@@ -33,7 +33,7 @@ export function RolloverButton() {
       );
       router.refresh();
     } catch {
-      setResult("Network error — try again.");
+      setResult("Network error. Please try again.");
     } finally {
       setBusy(false);
     }

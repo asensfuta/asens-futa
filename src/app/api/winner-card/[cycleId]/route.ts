@@ -5,7 +5,7 @@ import path from "path";
 import { db } from "@/lib/db";
 import { cycleLabel, monthName } from "@/lib/cycles";
 import { initialsOf, levelLabel } from "@/lib/utils";
-import { getMediaBytes } from "@/lib/media";
+import { getMediaBytes, mediaUrl } from "@/lib/media";
 import { WinnerCardTemplate } from "./card-template";
 
 export const runtime = "nodejs";
@@ -29,6 +29,14 @@ async function readLogoDataUri(): Promise<string | null> {
 async function mediaDataUri(id: string | null): Promise<string | null> {
   if (!id) return null;
   try {
+    if (id.startsWith("http://") || id.startsWith("https://")) {
+      const url = mediaUrl(id, { avatar: true }) ?? id;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return null;
+      const mime = res.headers.get("content-type") || "image/jpeg";
+      const buf = Buffer.from(await res.arrayBuffer());
+      return `data:${mime};base64,${buf.toString("base64")}`;
+    }
     const media = await getMediaBytes(id);
     if (!media) return null;
     return `data:${media.mime};base64,${Buffer.from(media.bytes).toString("base64")}`;

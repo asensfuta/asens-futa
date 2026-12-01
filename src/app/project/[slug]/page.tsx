@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ReactMarkdown from "react-markdown";
 import { ArrowLeft, SealCheck as SealCheck, Calendar as Calendar, ArrowUpRight as ArrowUpRight, GithubLogo as GithubLogo, GithubLogo as GithubIcon } from "@phosphor-icons/react/ssr";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
@@ -10,6 +11,8 @@ import { Avatar } from "@/components/avatar";
 import { TechPills } from "@/components/tech-pills";
 import { UpvoteButton } from "@/components/upvote-button";
 import { CommentSection, type CommentItem } from "@/components/comment-section";
+import { ProjectGallery } from "@/components/project-gallery";
+import { BuilderProjectControls, ShareProjectButton } from "@/components/project-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +27,21 @@ export async function generateMetadata({
     select: { title: true, tagline: true },
   });
   return project
-    ? { title: `${project.title} — ${project.tagline}` }
+    ? {
+        title: `${project.title} · ${project.tagline}`,
+        description: project.tagline,
+        openGraph: {
+          title: project.title,
+          description: project.tagline,
+          images: [`/api/og/project/${slug}`],
+        },
+        twitter: {
+          card: "summary_large_image",
+          title: project.title,
+          description: project.tagline,
+          images: [`/api/og/project/${slug}`],
+        },
+      }
     : { title: "Project not found" };
 }
 
@@ -113,43 +130,15 @@ export default async function ProjectPage({
             {project.tagline}
           </p>
 
-          {gallery.length > 0 ? (
-            <div className="mt-6 flex flex-col gap-3">
-              <div className="overflow-hidden rounded-3xl border border-border bg-muted">
-                { }
-                <img
-                  src={`/api/media/${gallery[0]}`}
-                  alt={`${project.title} screenshot`}
-                  className="max-h-[420px] w-full object-cover"
-                />
-              </div>
-              {gallery.length > 1 && (
-                <div className="grid grid-cols-3 gap-3">
-                  {gallery.slice(1).map((id) => (
-                    <div
-                      key={id}
-                      className="overflow-hidden rounded-2xl border border-border bg-muted"
-                    >
-                      { }
-                      <img
-                        src={`/api/media/${id}`}
-                        alt={`${project.title} screenshot`}
-                        className="h-24 w-full object-cover sm:h-32"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : null}
+          <ProjectGallery images={gallery} title={project.title} />
 
           <div className="glass mt-8 rounded-3xl p-5 sm:p-6">
             <h2 className="font-display text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
               About this build
             </h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed sm:text-[15px]">
-              {project.description}
-            </p>
+            <div className="mt-3 space-y-3 text-sm leading-relaxed text-foreground sm:text-[15px] [&_a]:underline [&_a]:underline-offset-2 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_h1]:font-display [&_h1]:text-lg [&_h1]:font-medium [&_h2]:font-display [&_h2]:text-base [&_h2]:font-medium [&_h3]:text-sm [&_h3]:font-medium [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-2xl [&_pre]:bg-muted [&_pre]:p-3 [&_ul]:list-disc">
+              <ReactMarkdown>{project.description}</ReactMarkdown>
+            </div>
             {project.techStack.length > 0 && (
               <>
                 <h3 className="mt-6 text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -205,8 +194,16 @@ export default async function ProjectPage({
                   <GithubLogo className="h-4 w-4" /> Source code
                 </a>
               )}
+              <ShareProjectButton title={project.title} />
             </div>
           </div>
+
+          {student?.id === project.builder.id && votingOpen && (
+            <BuilderProjectControls
+              projectId={project.id}
+              projectTitle={project.title}
+            />
+          )}
 
           <div className="glass rounded-3xl p-5">
             <h2 className="font-display text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">

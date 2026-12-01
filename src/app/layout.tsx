@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { Funnel_Display, Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { getCurrentStudent } from "@/lib/auth";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MobileDock } from "@/components/mobile-dock";
 
-const funnel = Funnel_Display({
+const displayFont = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
 });
 
-const hanken = Hanken_Grotesk({
+const bodyFont = Inter({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
@@ -52,7 +52,7 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${funnel.variable} ${hanken.variable} ${jetbrains.variable} font-sans min-h-screen flex flex-col`}
+        className={`${displayFont.variable} ${bodyFont.variable} ${jetbrains.variable} font-sans min-h-screen flex flex-col`}
       >
         {/* Theme boot: runs synchronously before first paint to avoid a flash */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

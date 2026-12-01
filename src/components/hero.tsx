@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Archive, Rocket, Sparkle as Sparkle } from "@phosphor-icons/react/ssr";
+import { Archive, Rocket } from "@phosphor-icons/react/ssr";
 import { Countdown } from "./countdown";
 import { VerifyModalTrigger } from "./verify-modal";
 import type { ViewerProp } from "@/lib/viewer";
@@ -16,7 +16,7 @@ export function Hero({
   return (
     <section className="hero-grid border-b border-border">
       <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pb-16 pt-16 text-center sm:px-6 sm:pb-20 sm:pt-24">
-        <h1 className="font-display font-display text-5xl font-normal leading-[1.02] tracking-[-0.02em] sm:text-7xl">
+        <h1 className="font-display text-5xl font-normal leading-[1.02] tracking-[-0.02em] sm:text-7xl">
           Ship your build.
           <br />
           Claim the week.
@@ -52,11 +52,6 @@ export function Hero({
             <VerifyModalTrigger className="glass glass-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium" />
           )}
         </div>
-
-        <p className="mt-6 inline-flex items-center gap-1.5 font-mono text-[11px] text-subtle">
-          <Sparkle className="h-3.5 w-3.5" />
-          One upvote per student per project · voting locks every Monday 00:00 WAT
-        </p>
       </div>
     </section>
   );

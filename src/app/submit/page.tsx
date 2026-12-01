@@ -10,7 +10,13 @@ import { Rocket } from "@phosphor-icons/react/ssr";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Submit This Week's Project" };
 
-export default async function SubmitPage() {
+export default async function SubmitPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const isEditMode = (Array.isArray(sp.edit) ? sp.edit[0] : sp.edit) === "1";
   const student = await getCurrentStudent();
 
   if (!student) {
@@ -34,7 +40,7 @@ export default async function SubmitPage() {
   const cycle = await getActiveCycle();
   const existing = await db.project.findUnique({
     where: { builderId_cycleId: { builderId: student.id, cycleId: cycle.id } },
-    include: { builder: true, votes: { select: { studentId: true } } },
+    include: { builder: true, cycle: true, votes: { select: { studentId: true } } },
   });
 
   return (
@@ -58,7 +64,7 @@ export default async function SubmitPage() {
         </p>
       </div>
 
-      {existing ? (
+      {existing && !isEditMode ? (
         <div className="flex flex-col gap-4">
           <div className="glass rounded-3xl p-5">
             <h2 className="font-display text-base font-medium">You already launched this week</h2>
@@ -78,15 +84,48 @@ export default async function SubmitPage() {
             votingOpen={false}
             viewerId={student.id}
           />
-          <Link
-            href={`/project/${existing.slug}`}
-            className="text-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            View your launch page
-          </Link>
+          <div className="flex items-center justify-center gap-4">
+            <Link
+              href={`/project/${existing.slug}`}
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              View your launch page
+            </Link>
+            <Link
+              href="/submit?edit=1"
+              className="glass-btn rounded-full px-4 py-1.5 text-sm font-medium"
+            >
+              Edit launch
+            </Link>
+          </div>
         </div>
       ) : (
-        <SubmitForm cycleLabel={cycleLabel(cycle)} />
+        <SubmitForm
+          cycleLabel={cycleLabel(cycle)}
+          builder={{
+            id: student.id,
+            fullName: student.fullName,
+            matricNumber: student.matricNumber,
+            level: student.level,
+            avatarMediaId: student.avatarMediaId,
+          }}
+          initialProject={
+            existing && isEditMode
+              ? {
+                  id: existing.id,
+                  slug: existing.slug,
+                  title: existing.title,
+                  tagline: existing.tagline,
+                  description: existing.description,
+                  demoUrl: existing.demoUrl,
+                  repoUrl: existing.repoUrl,
+                  techStack: existing.techStack,
+                  thumbnailMediaId: existing.thumbnailMediaId,
+                  screenshotIds: existing.screenshotIds,
+                }
+              : undefined
+          }
+        />
       )}
     </div>
   );

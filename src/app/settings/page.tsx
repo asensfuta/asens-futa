@@ -39,7 +39,7 @@ export default async function SettingsPage() {
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           Your name and matric number are locked from your verified ID card.
-          Everything else — photo, level, bio, tech stack, links — is yours to
+          Everything else (photo, level, bio, tech stack, links) is yours to
           shape.{" "}
           <Link
             href={`/builder/${student.matricNumber.replaceAll("/", "-")}`}

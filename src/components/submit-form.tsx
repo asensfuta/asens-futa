@@ -2,29 +2,104 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { GithubLogo as GithubLogo, Globe, ImageSquare as ImageSquare, CircleNotch as CircleNotch, Plus, X } from "@phosphor-icons/react/ssr";
+import {
+  CaretLeft,
+  CaretRight,
+  CircleNotch,
+  GithubLogo,
+  Globe,
+  ImageSquare,
+  MagicWand,
+  Plus,
+  X,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "@/lib/utils";
 import { uploadImage } from "@/lib/client-image";
+import { mediaUrl } from "@/lib/media-url";
+import { ProjectCard } from "./project-card";
 
 type Shot = { id: string; url: string };
 
-export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
+const SUGGESTED_TAGS = [
+  "Next.js",
+  "React",
+  "TypeScript",
+  "Tailwind",
+  "Python",
+  "Node.js",
+  "Postgres",
+  "Prisma",
+  "Flutter",
+  "FastAPI",
+  "Go",
+  "Docker",
+];
+
+export type SubmitBuilderPreview = {
+  id: string;
+  fullName: string;
+  matricNumber: string;
+  level: string | null;
+  avatarMediaId: string | null;
+};
+
+export type InitialProjectData = {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  description: string;
+  demoUrl: string | null;
+  repoUrl: string | null;
+  techStack: string[];
+  thumbnailMediaId: string | null;
+  screenshotIds: string[];
+};
+
+export function SubmitForm({
+  cycleLabel,
+  builder,
+  initialProject,
+}: {
+  cycleLabel: string;
+  builder: SubmitBuilderPreview;
+  initialProject?: InitialProjectData;
+}) {
   const router = useRouter();
-  const [title, setTitle] = useState("");
-  const [tagline, setTagline] = useState("");
-  const [description, setDescription] = useState("");
-  const [demoUrl, setDemoUrl] = useState("");
-  const [repoUrl, setRepoUrl] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  const isEdit = Boolean(initialProject);
+
+  const [title, setTitle] = useState(initialProject?.title ?? "");
+  const [tagline, setTagline] = useState(initialProject?.tagline ?? "");
+  const [description, setDescription] = useState(initialProject?.description ?? "");
+  const [demoUrl, setDemoUrl] = useState(initialProject?.demoUrl ?? "");
+  const [repoUrl, setRepoUrl] = useState(initialProject?.repoUrl ?? "");
+  const [tags, setTags] = useState<string[]>(initialProject?.techStack ?? []);
   const [tagInput, setTagInput] = useState("");
-  const [thumbnail, setThumbnail] = useState<Shot | null>(null);
-  const [shots, setShots] = useState<Shot[]>([]);
+  const [thumbnail, setThumbnail] = useState<Shot | null>(
+    initialProject?.thumbnailMediaId
+      ? {
+          id: initialProject.thumbnailMediaId,
+          url: mediaUrl(initialProject.thumbnailMediaId) ?? initialProject.thumbnailMediaId,
+        }
+      : null
+  );
+  const [shots, setShots] = useState<Shot[]>(
+    (initialProject?.screenshotIds ?? []).map((id) => ({
+      id,
+      url: mediaUrl(id) ?? id,
+    }))
+  );
+
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [fetchingRepo, setFetchingRepo] = useState(false);
+  const [repoNotice, setRepoNotice] = useState("");
+  const [thumbDrag, setThumbDrag] = useState(false);
+  const [shotDrag, setShotDrag] = useState(false);
   const [error, setError] = useState("");
 
-  function addTag() {
-    const t = tagInput.trim();
+  function addTagValue(raw: string) {
+    const t = raw.trim();
     if (!t) return;
     if (tags.length >= 8) {
       setError("Up to 8 tech tags.");
@@ -34,31 +109,36 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
       setError("Tech tags must be 24 characters or fewer.");
       return;
     }
-    if (!tags.includes(t)) setTags((x) => [...x, t]);
-    setTagInput("");
+    if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) {
+      setTags((x) => [...x, t]);
+    }
     setError("");
   }
 
-  async function onThumb(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (!f) return;
+  function addTag() {
+    addTagValue(tagInput);
+    setTagInput("");
+  }
+
+  async function handleThumbFile(f: File) {
     setUploading(true);
+    setError("");
     const res = await uploadImage(f, "thumbnail");
     setUploading(false);
     if ("error" in res) setError(res.error);
     else setThumbnail(res);
-    e.target.value = "";
   }
 
-  async function onShot(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = "";
-    if (shots.length + files.length > 3) {
+  async function handleShotFiles(files: File[]) {
+    const imageFiles = files.filter((f) => f.type.startsWith("image/"));
+    if (imageFiles.length === 0) return;
+    if (shots.length + imageFiles.length > 3) {
       setError("Up to 3 screenshots.");
       return;
     }
     setUploading(true);
-    for (const f of files) {
+    setError("");
+    for (const f of imageFiles) {
       const res = await uploadImage(f, "screenshot");
       if ("error" in res) {
         setError(res.error);
@@ -67,6 +147,63 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
       setShots((s) => [...s, res]);
     }
     setUploading(false);
+  }
+
+  function moveShot(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= shots.length) return;
+    setShots((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      next.splice(target, 0, item);
+      return next;
+    });
+  }
+
+  async function autofillFromGithub(urlValue: string) {
+    const trimmed = urlValue.trim();
+    if (!/^https?:\/\/(www\.)?github\.com\/[^/]+\/[^/]+/i.test(trimmed)) return;
+    setFetchingRepo(true);
+    setRepoNotice("");
+    try {
+      const res = await fetch(`/api/github-repo?url=${encodeURIComponent(trimmed)}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        repo?: {
+          name?: string;
+          description?: string | null;
+          homepage?: string | null;
+          tags?: string[];
+        };
+      };
+      if (!data.repo) return;
+      if (!title.trim() && data.repo.name) {
+        setTitle(data.repo.name.slice(0, 80));
+      }
+      if (!tagline.trim() && data.repo.description) {
+        setTagline(data.repo.description.slice(0, 120));
+      }
+      if (!demoUrl.trim() && data.repo.homepage) {
+        setDemoUrl(data.repo.homepage);
+      }
+      if (data.repo.tags && data.repo.tags.length > 0) {
+        setTags((prev) => {
+          const merged = [...prev];
+          for (const t of data.repo!.tags!) {
+            if (merged.length >= 8) break;
+            if (t.length <= 24 && !merged.some((x) => x.toLowerCase() === t.toLowerCase())) {
+              merged.push(t);
+            }
+          }
+          return merged;
+        });
+      }
+      setRepoNotice("Auto-filled details from GitHub.");
+    } catch {
+      // silent fail on auto-fill
+    } finally {
+      setFetchingRepo(false);
+    }
   }
 
   async function submit() {
@@ -78,8 +215,10 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
 
     setBusy(true);
     try {
-      const res = await fetch("/api/projects", {
-        method: "POST",
+      const endpoint = isEdit ? `/api/projects/${initialProject!.id}` : "/api/projects";
+      const method = isEdit ? "PATCH" : "POST";
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
@@ -100,7 +239,7 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
       router.push(`/project/${data.slug}`);
       router.refresh();
     } catch {
-      setError("Network error — try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -112,7 +251,61 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
     description.trim().length >= 30;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
+      {/* Links first or with GitHub auto-fill */}
+      <div className="glass rounded-3xl p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            Links
+          </h2>
+          {fetchingRepo && (
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-subtle">
+              <CircleNotch className="h-3.5 w-3.5 animate-spin" /> Fetching GitHub repo...
+            </span>
+          )}
+          {!fetchingRepo && repoNotice && (
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-500">
+              <MagicWand className="h-3.5 w-3.5" /> {repoNotice}
+            </span>
+          )}
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
+              <GithubLogo className="h-3.5 w-3.5" /> GitHub repo URL (auto-fills)
+            </span>
+            <input
+              value={repoUrl}
+              onChange={(e) => {
+                const v = e.target.value;
+                setRepoUrl(v);
+              }}
+              onPaste={(e) => {
+                const pasted = e.clipboardData.getData("text");
+                if (pasted) {
+                  setTimeout(() => autofillFromGithub(pasted), 50);
+                }
+              }}
+              onBlur={() => autofillFromGithub(repoUrl)}
+              placeholder="https://github.com/you/yourbuild"
+              className="frost-pill"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
+              <Globe className="h-3.5 w-3.5" /> Live demo URL
+            </span>
+            <input
+              value={demoUrl}
+              onChange={(e) => setDemoUrl(e.target.value)}
+              placeholder="https://yourbuild.vercel.app"
+              className="frost-pill"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Core details */}
       <div className="glass rounded-3xl p-5 sm:p-6">
         <label className="block">
           <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
@@ -140,7 +333,7 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
         </label>
         <label className="mt-4 block">
           <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-            Description
+            Description (Markdown supported)
           </span>
           <textarea
             value={description}
@@ -155,7 +348,7 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
           </span>
         </label>
 
-        <label className="mt-2 block">
+        <div className="mt-2 block">
           <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
             Tech stack (press Enter to add, max 8)
           </span>
@@ -191,61 +384,81 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
               maxLength={24}
             />
           </div>
-        </label>
-      </div>
 
-      <div className="glass rounded-3xl p-5 sm:p-6">
-        <h2 className="font-display text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          Links
-        </h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-              <Globe className="h-3.5 w-3.5" /> Live demo URL
-            </span>
-            <input
-              value={demoUrl}
-              onChange={(e) => setDemoUrl(e.target.value)}
-              placeholder="https://yourbuild.vercel.app"
-              className="frost-pill"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-              <GithubLogo className="h-3.5 w-3.5" /> GitHub repo URL
-            </span>
-            <input
-              value={repoUrl}
-              onChange={(e) => setRepoUrl(e.target.value)}
-              placeholder="https://github.com/you/yourbuild"
-              className="frost-pill"
-            />
-          </label>
+          {/* Suggested clickable tech tags */}
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {SUGGESTED_TAGS.filter(
+              (s) => !tags.some((t) => t.toLowerCase() === s.toLowerCase())
+            ).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => addTagValue(s)}
+                className="rounded-full border border-border px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+              >
+                + {s}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
+      {/* Media with drag-and-drop and reorderable screenshots */}
       <div className="glass rounded-3xl p-5 sm:p-6">
         <h2 className="font-display text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
           Media
         </h2>
-        <div className="mt-4 grid grid-cols-4 gap-3">
-          <label className="glass col-span-2 flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-dashed text-center transition-colors hover:border-foreground/40">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setThumbDrag(true);
+            }}
+            onDragLeave={() => setThumbDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setThumbDrag(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f && f.type.startsWith("image/")) void handleThumbFile(f);
+            }}
+            className={cn(
+              "glass col-span-2 flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-dashed text-center transition-colors",
+              thumbDrag ? "border-foreground bg-foreground/5" : "hover:border-foreground/40"
+            )}
+          >
             {thumbnail ? (
-               
-              <img src={thumbnail.url} alt="Project thumbnail" className="h-full w-full rounded-2xl object-cover" />
+              <img
+                src={thumbnail.url}
+                alt="Project thumbnail"
+                className="h-full w-full rounded-2xl object-cover"
+              />
             ) : (
               <>
                 <ImageSquare className="h-5 w-5 text-subtle" />
-                <span className="px-2 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                  thumbnail
+                <span className="px-3 font-mono text-[10px] uppercase tracking-wider text-subtle">
+                  Drop or click thumbnail
                 </span>
               </>
             )}
-            <input type="file" accept="image/*" onChange={onThumb} className="hidden" aria-label="Upload thumbnail" />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void handleThumbFile(f);
+              }}
+              className="hidden"
+              aria-label="Upload thumbnail"
+            />
           </label>
-          {shots.map((s) => (
-            <div key={s.id} className="relative col-span-1 aspect-[4/3] overflow-hidden rounded-2xl border border-border">
-              <img src={s.url} alt="Screenshot" className="h-full w-full object-cover" />
+
+          {shots.map((s, idx) => (
+            <div
+              key={s.id}
+              className="relative col-span-1 aspect-[4/3] overflow-hidden rounded-2xl border border-border"
+            >
+              <img src={s.url} alt={`Screenshot ${idx + 1}`} className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => setShots((x) => x.filter((y) => y.id !== s.id))}
@@ -254,18 +467,110 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
               >
                 <X className="h-3 w-3" />
               </button>
+              {shots.length > 1 && (
+                <div className="absolute bottom-1.5 left-1.5 flex gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => moveShot(idx, -1)}
+                    aria-label="Move screenshot left"
+                    className="rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  >
+                    <CaretLeft className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === shots.length - 1}
+                    onClick={() => moveShot(idx, 1)}
+                    aria-label="Move screenshot right"
+                    className="rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  >
+                    <CaretRight className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
             </div>
           ))}
+
           {shots.length < 3 && (
-            <label className="glass col-span-1 flex aspect-[4/3] cursor-pointer items-center justify-center rounded-2xl border-dashed transition-colors hover:border-foreground/40">
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setShotDrag(true);
+              }}
+              onDragLeave={() => setShotDrag(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setShotDrag(false);
+                void handleShotFiles(Array.from(e.dataTransfer.files ?? []));
+              }}
+              className={cn(
+                "glass col-span-1 flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-dashed text-center transition-colors",
+                shotDrag ? "border-foreground bg-foreground/5" : "hover:border-foreground/40"
+              )}
+            >
               <Plus className="h-5 w-5 text-subtle" />
-              <input type="file" accept="image/*" multiple onChange={onShot} className="hidden" aria-label="Add screenshots" />
+              <span className="px-2 font-mono text-[9px] uppercase tracking-wider text-subtle">
+                Drop shot
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  void handleShotFiles(files);
+                }}
+                className="hidden"
+                aria-label="Add screenshots"
+              />
             </label>
           )}
         </div>
         <p className="mt-3 font-mono text-[11px] text-subtle">
-          Thumbnail + up to 3 screenshots · images are compressed before upload
+          Drag & drop or click · Thumbnail + up to 3 reorderable screenshots
         </p>
+      </div>
+
+      {/* Live ProjectCard Preview */}
+      <div className="flex flex-col gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
+          Live launchpad preview
+        </span>
+        <div className="pointer-events-none opacity-95">
+          <ProjectCard
+            project={{
+              id: initialProject?.id ?? "preview",
+              slug: initialProject?.slug ?? "preview",
+              title: title.trim() || "Your Project Title",
+              tagline: tagline.trim() || "Your one-line tagline will appear here.",
+              description: description.trim(),
+              techStack: tags,
+              demoUrl: demoUrl.trim() || null,
+              repoUrl: repoUrl.trim() || null,
+              thumbnailMediaId: thumbnail?.id ?? null,
+              screenshotIds: shots.map((s) => s.id),
+              createdAt: new Date(),
+              disqualified: false,
+              voteCount: 1,
+              hasVoted: false,
+              builder,
+              cycle: {
+                id: "preview",
+                weekNumber: 1,
+                month: 1,
+                year: 2026,
+                status: "ACTIVE",
+                startDate: new Date(),
+                endDate: new Date(),
+              },
+            }}
+            rank={1}
+            votingOpen={false}
+            viewerId={null}
+          />
+        </div>
       </div>
 
       {error && (
@@ -287,14 +592,15 @@ export function SubmitForm({ cycleLabel }: { cycleLabel: string }) {
       >
         {busy ? (
           <>
-            <CircleNotch className="h-4 w-4 animate-spin" /> Launching...
+            <CircleNotch className="h-4 w-4 animate-spin" /> {isEdit ? "Saving..." : "Launching..."}
           </>
+        ) : isEdit ? (
+          "Save changes"
         ) : (
-          <>
-            Launch into {cycleLabel}
-          </>
+          `Launch into ${cycleLabel}`
         )}
       </button>
+
       {uploading && (
         <p className="flex items-center gap-2 font-mono text-[11px] text-subtle">
           <CircleNotch className="h-3.5 w-3.5 animate-spin" /> compressing and uploading images...

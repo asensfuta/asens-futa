@@ -42,3 +42,11 @@ export function requireEnv(name: string): string {
   if (!value) throw new Error(`Missing required env var: ${name}`);
   return value;
 }
+
+export function getCloudinaryConfig() {
+  return {
+    cloudName: requireEnv("CLOUDINARY_CLOUD_NAME"),
+    apiKey: requireEnv("CLOUDINARY_API_KEY"),
+    apiSecret: requireEnv("CLOUDINARY_API_SECRET"),
+  };
+}
