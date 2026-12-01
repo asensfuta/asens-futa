@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { readVerifyGrant, setSessionCookie, signSession } from "@/lib/auth";
 import { isAdminMatric } from "@/lib/admin";
+import { JAMB_REGEX } from "@/lib/verification";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
     }
 
     const admin = isAdminMatric(grant.matricNumber);
+    const is100LevelCustom = JAMB_REGEX.test(grant.matricNumber);
 
     const student = await db.student.upsert({
       where: { matricNumber: grant.matricNumber },
@@ -30,6 +32,7 @@ export async function POST(req: NextRequest) {
       create: {
         matricNumber: grant.matricNumber,
         fullName: grant.fullName,
+        level: is100LevelCustom ? "100" : undefined,
         isAdmin: admin,
         idCardHash: grant.cardHash,
       },

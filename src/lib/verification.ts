@@ -18,6 +18,8 @@ import path from "path";
  */
 
 export const MATRIC_REGEX = /^SEN\/\d{2}\/\d{4}$/;
+export const JAMB_REGEX = /^\d{12}[A-Z]{2}$/;
+export type VerificationMode = "standard" | "custom";
 
 export type ExtractedId = {
   is_valid_futa_id: boolean;
@@ -75,6 +77,22 @@ export function normalizeMatric(raw: string): string | null {
   return MATRIC_REGEX.test(candidate) ? candidate : null;
 }
 
+/**
+ * Normalize a 14-character Nigerian JAMB registration number
+ * (12 digits: 4-digit year + 8 digits, followed by 2 uppercase letters, e.g. 202610012345AB).
+ */
+export function normalizeJamb(raw: string): string | null {
+  if (!raw) return null;
+  const cleaned = raw.toUpperCase().replace(/[^A-Z0-9|]/g, "");
+  const match = cleaned.match(/([0-9OIl|]{12})([A-Z]{2})/);
+  if (!match) return null;
+  const digits = normalizeDigitRun(match[1]);
+  const suffix = match[2];
+  if (digits.length !== 12) return null;
+  const candidate = `${digits}${suffix}`;
+  return JAMB_REGEX.test(candidate) ? candidate : null;
+}
+
 const GEMINI_PROMPT = `You are verifying a student identity card for the Department of Software Engineering, Federal University of Technology, Akure (FUTA), Nigeria.
 
 Look at the image and decide:
@@ -90,7 +108,26 @@ Return STRICT JSON with fields:
 - confidence (number): 0 to 1
 If the image is not a student ID card, set is_valid_futa_id to false and use empty strings.`;
 
-async function verifyWithGemini(buffer: Buffer, mime: string): Promise<ExtractedId | null> {
+const GEMINI_CUSTOM_PROMPT = `You are verifying a custom student identity document (such as a JAMB registration slip, JAMB admission letter, FUTA screening/clearance slip, or custom 100-level ID) for a new 100-level student in the Department of Software Engineering, Federal University of Technology, Akure (FUTA), Nigeria.
+
+Look at the image and decide:
+1. Is this a legible academic/admission/JAMB/student document showing the student's name and JAMB registration number?
+2. Extract the student's full name, 14-character JAMB registration number, and department (if visible).
+3. The Nigerian JAMB registration number format is 14 characters: 12 digits (4-digit exam year + 8 digits) followed by 2 uppercase letters (example: 202610012345AB).
+
+Return STRICT JSON with fields:
+- is_valid_futa_id (boolean): true ONLY if the image is a legible academic/JAMB/student document with a visible name and JAMB registration number
+- full_name (string): student's full name, title case
+- matric_number (string): the 14-character JAMB registration number, no spaces
+- department (string): department or course text if visible, else empty
+- confidence (number): 0 to 1
+If the image is not a valid academic/JAMB/student document, set is_valid_futa_id to false and use empty strings.`;
+
+async function verifyWithGemini(
+  buffer: Buffer,
+  mime: string,
+  mode: VerificationMode
+): Promise<ExtractedId | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
   try {
@@ -105,7 +142,7 @@ async function verifyWithGemini(buffer: Buffer, mime: string): Promise<Extracted
         role: "user",
         parts: [
           { inlineData: { mimeType: mime, data: buffer.toString("base64") } },
-          { text: GEMINI_PROMPT },
+          { text: mode === "custom" ? GEMINI_CUSTOM_PROMPT : GEMINI_PROMPT },
         ],
       },
       config: {
@@ -192,7 +229,39 @@ function parseOcrText(text: string): ExtractedId | null {
   };
 }
 
-async function verifyWithOcr(buffer: Buffer): Promise<ExtractedId | null> {
+function parseCustomOcrText(text: string): ExtractedId | null {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const upper = text.toUpperCase();
+
+  const jambRaw = lines
+    .map((line) => line.match(/\b([0-9OIl|]{12}[A-Z]{2})\b/i)?.[1])
+    .find(Boolean);
+  const jambNumber = jambRaw ? normalizeJamb(jambRaw) : null;
+  if (!jambNumber) return null;
+
+  const candidate = lines
+    .filter((l) => !/JAMB|UTME|ADMISSION|FUTA|UNIVERSITY|REGISTRATION|CANDIDATE|SLIP|RESULT|SCORE|COURSE|DEPT|FACULTY/i.test(l))
+    .map((l) => l.replace(/[^A-Za-z'\- ]/g, "").trim())
+    .filter((l) => l.split(/\s+/).length >= 2 && l.length >= 6)
+    .sort((a, b) => b.length - a.length)[0];
+
+  const fullName = (candidate ?? "")
+    .toLowerCase()
+    .replace(/\b([a-z])/g, (m) => m.toUpperCase())
+    .trim();
+
+  const hasMarker = /JAMB|UTME|FUTA|FEDERAL UNIVERSITY OF TECHNOLOGY|SOFTWARE/.test(upper);
+
+  return {
+    is_valid_futa_id: hasMarker && Boolean(fullName),
+    full_name: fullName,
+    matric_number: jambNumber,
+    department: "Software Engineering",
+    confidence: hasMarker ? 0.7 : 0.5,
+  };
+}
+
+async function verifyWithOcr(buffer: Buffer, mode: VerificationMode): Promise<ExtractedId | null> {
   const dir = await mkdtemp(path.join(tmpdir(), "asens-ocr-"));
   const file = path.join(dir, "card.png");
   try {
@@ -201,7 +270,9 @@ async function verifyWithOcr(buffer: Buffer): Promise<ExtractedId | null> {
     const worker = await createWorker("eng");
     try {
       const { data } = await worker.recognize(file);
-      return parseOcrText(data.text ?? "");
+      return mode === "custom"
+        ? parseCustomOcrText(data.text ?? "")
+        : parseOcrText(data.text ?? "");
     } finally {
       await worker.terminate();
     }
@@ -213,18 +284,22 @@ async function verifyWithOcr(buffer: Buffer): Promise<ExtractedId | null> {
   }
 }
 
-export async function verifyIdCard(buffer: Buffer, mime = "image/png"): Promise<VerificationResult> {
+export async function verifyIdCard(
+  buffer: Buffer,
+  mime = "image/png",
+  mode: VerificationMode = "standard"
+): Promise<VerificationResult> {
   const cardHash = sha256Hex(buffer);
 
-  const gemini = await verifyWithGemini(buffer, mime);
-  const ocr = gemini ? null : await verifyWithOcr(buffer);
+  const gemini = await verifyWithGemini(buffer, mime, mode);
+  const ocr = gemini ? null : await verifyWithOcr(buffer, mode);
   const result = gemini ?? ocr;
 
   if (!result) {
     return {
       provider: gemini ? "gemini" : "ocr",
       accepted: false,
-      reason: "We could not read the card. Retake the photo with better, even lighting and make sure the whole card is in frame.",
+      reason: "We could not read the document. Retake the photo with better, even lighting and make sure the full document is in frame.",
       cardHash,
     };
   }
@@ -235,17 +310,27 @@ export async function verifyIdCard(buffer: Buffer, mime = "image/png"): Promise<
     return {
       provider,
       accepted: false,
-      reason: "That image does not look like a valid FUTA student ID card. Access is restricted to Software Engineering students, FUTA Chapter.",
+      reason:
+        mode === "custom"
+          ? "That image does not look like a valid JAMB or FUTA 100-level document. Please upload a clear JAMB slip, admission letter, or custom 100L ID."
+          : "That image does not look like a valid FUTA student ID card. Access is restricted to Software Engineering students, FUTA Chapter.",
       cardHash,
     };
   }
 
-  const matricNumber = normalizeMatric(result.matric_number);
-  if (!matricNumber) {
+  const identifier =
+    mode === "custom"
+      ? normalizeJamb(result.matric_number)
+      : normalizeMatric(result.matric_number);
+
+  if (!identifier) {
     return {
       provider,
       accepted: false,
-      reason: `The matriculation number could not be validated. It must match the format SEN/XX/XXXX (e.g. SEN/25/7497). We read: "${(result.matric_number || "nothing").slice(0, 24)}".`,
+      reason:
+        mode === "custom"
+          ? `The JAMB registration number could not be validated. It must be 14 characters (12 digits + 2 letters, e.g. 202610012345AB). We read: "${(result.matric_number || "nothing").slice(0, 24)}".`
+          : `The matriculation number could not be validated. It must match the format SEN/XX/XXXX (e.g. SEN/25/7497). We read: "${(result.matric_number || "nothing").slice(0, 24)}".`,
       cardHash,
     };
   }
@@ -255,7 +340,10 @@ export async function verifyIdCard(buffer: Buffer, mime = "image/png"): Promise<
     return {
       provider,
       accepted: false,
-      reason: "We found the matric number but could not read the full name on the card. Please retake the photo with the name clearly visible.",
+      reason:
+        mode === "custom"
+          ? "We found the JAMB registration number but could not read the full name. Please retake the photo with your name clearly visible."
+          : "We found the matric number but could not read the full name on the card. Please retake the photo with the name clearly visible.",
       cardHash,
     };
   }
@@ -265,7 +353,7 @@ export async function verifyIdCard(buffer: Buffer, mime = "image/png"): Promise<
     accepted: true,
     fields: {
       fullName,
-      matricNumber,
+      matricNumber: identifier,
       department: result.department || "Software Engineering",
       confidence: Math.max(0, Math.min(1, result.confidence ?? 0.6)),
     },

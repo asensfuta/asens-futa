@@ -25,6 +25,7 @@ type VerifyResponse = {
 };
 
 const MATRIC_RE = /^SEN\/\d{2}\/\d{4}$/;
+const JAMB_RE = /^\d{12}[A-Z]{2}$/;
 
 export function VerifyClient({
   signedIn,
@@ -42,6 +43,7 @@ export function VerifyClient({
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<"camera" | "upload">(initialMode);
+  const [verifyType, setVerifyType] = useState<"standard" | "custom">("standard");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -78,6 +80,7 @@ export function VerifyClient({
     try {
       const form = new FormData();
       form.append("file", file);
+      form.append("mode", verifyType);
       const res = await fetch("/api/verify-id", { method: "POST", body: form });
       const data: VerifyResponse = await res.json();
       setResult(data);
@@ -91,8 +94,13 @@ export function VerifyClient({
 
   async function complete() {
     if (!result?.grant || !edited) return;
-    if (!MATRIC_RE.test(edited.matricNumber.trim().toUpperCase())) {
-      setMatricError("Matric must match SEN/XX/XXXX exactly.");
+    const val = edited.matricNumber.trim().toUpperCase();
+    if (verifyType === "custom" ? !JAMB_RE.test(val) : !MATRIC_RE.test(val)) {
+      setMatricError(
+        verifyType === "custom"
+          ? "JAMB registration number must be 14 characters (e.g. 202610012345AB)."
+          : "Matric must match SEN/XX/XXXX exactly."
+      );
       return;
     }
     setCompleting(true);
@@ -120,8 +128,12 @@ export function VerifyClient({
   function onMatricChange(v: string) {
     const up = v.toUpperCase();
     setEdited((e) => (e ? { ...e, matricNumber: up } : e));
-    if (up && !MATRIC_RE.test(up)) {
-      setMatricError("Matric must match SEN/XX/XXXX (e.g. SEN/25/7497)");
+    if (up && (verifyType === "custom" ? !JAMB_RE.test(up) : !MATRIC_RE.test(up))) {
+      setMatricError(
+        verifyType === "custom"
+          ? "JAMB Reg No. must be 12 digits + 2 letters (e.g. 202610012345AB)"
+          : "Matric must match SEN/XX/XXXX (e.g. SEN/25/7497)"
+      );
     } else {
       setMatricError("");
     }
@@ -175,6 +187,52 @@ export function VerifyClient({
           Software Engineering students.
         </p>
       </div>
+
+      {/* Verification type toggle */}
+      <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-full border border-border p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setVerifyType("standard");
+            setResult(null);
+            setEdited(null);
+            setMatricError("");
+          }}
+          className={cn(
+            "rounded-full px-3 py-2 text-xs font-medium transition-colors",
+            verifyType === "standard"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          Student ID (SEN/XX/XXXX)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setVerifyType("custom");
+            setResult(null);
+            setEdited(null);
+            setMatricError("");
+          }}
+          className={cn(
+            "rounded-full px-3 py-2 text-xs font-medium transition-colors",
+            verifyType === "custom"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          100L Custom (JAMB Reg No.)
+        </button>
+      </div>
+
+      {verifyType === "custom" && (
+        <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">
+          New 100-level without a matric number or ID card yet? Upload your JAMB
+          slip, admission letter, or custom 100L ID. The AI checks your 14-character
+          JAMB registration number (e.g. <span className="font-mono">202610012345AB</span>).
+        </p>
+      )}
 
       {/* Privacy note */}
       <div className="glass mt-6 flex items-start gap-2.5 rounded-2xl p-4">
@@ -300,7 +358,9 @@ export function VerifyClient({
                 {result.reason}
               </p>
               <p className="mt-2 font-mono text-[11px] text-subtle">
-                Accepted format: SEN/XX/XXXX (e.g. SEN/25/7497)
+                {verifyType === "custom"
+                  ? "Accepted format: 14-character JAMB Reg No. (e.g. 202610012345AB)"
+                  : "Accepted format: SEN/XX/XXXX (e.g. SEN/25/7497)"}
               </p>
             </div>
           </div>
@@ -340,14 +400,15 @@ export function VerifyClient({
             </label>
             <label className="block">
               <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-                Matriculation number
+                {verifyType === "custom" ? "JAMB registration number" : "Matriculation number"}
               </span>
               <input
                 type="text"
                 value={edited.matricNumber}
                 onChange={(e) => onMatricChange(e.target.value)}
+                placeholder={verifyType === "custom" ? "202610012345AB" : "SEN/25/7497"}
                 className={cn("frost-pill font-mono", matricError && "border-red-500")}
-                maxLength={16}
+                maxLength={verifyType === "custom" ? 14 : 16}
               />
               {matricError && (
                 <span className="mt-1.5 block text-xs font-medium text-red-500">

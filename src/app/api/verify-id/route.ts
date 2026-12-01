@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyIdCard } from "@/lib/verification";
+import { verifyIdCard, type VerificationMode } from "@/lib/verification";
 import { signVerifyGrant } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -10,11 +10,14 @@ export async function POST(req: NextRequest) {
   try {
     let buffer: Buffer | null = null;
     let mime = "image/png";
+    let mode: VerificationMode = "standard";
 
     const contentType = req.headers.get("content-type") ?? "";
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
       const file = form.get("file");
+      const modeRaw = form.get("mode");
+      if (modeRaw === "custom") mode = "custom";
       if (!(file instanceof File)) {
         return NextResponse.json(
           { status: "rejected", reason: "No ID card image received." },
@@ -30,7 +33,8 @@ export async function POST(req: NextRequest) {
       mime = file.type || "image/png";
       buffer = Buffer.from(await file.arrayBuffer());
     } else {
-      const body = (await req.json()) as { image?: string };
+      const body = (await req.json()) as { image?: string; mode?: string };
+      if (body.mode === "custom") mode = "custom";
       const match = body.image?.match(/^data:(image\/[a-z+]+);base64,(.+)$/i);
       if (!body.image || !match) {
         return NextResponse.json(
@@ -42,7 +46,7 @@ export async function POST(req: NextRequest) {
       buffer = Buffer.from(match[2], "base64");
     }
 
-    const result = await verifyIdCard(buffer, mime);
+    const result = await verifyIdCard(buffer, mime, mode);
 
     if (!result.accepted || !result.fields) {
       return NextResponse.json({
