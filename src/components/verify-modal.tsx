@@ -44,7 +44,7 @@ export function VerifyModalTrigger({
           <button
             type="button"
             aria-label="Close"
-            className="absolute inset-0 bg-black/55 backdrop-blur-md"
+            className="absolute inset-0 bg-black/60"
             onClick={() => setOpen(false)}
           />
           <div className="glass-strong rise relative z-10 my-auto w-full max-w-md rounded-3xl p-6 shadow-2xl">

@@ -3,18 +3,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Registered light coordinates: lets the specular glide, not jump */
-@property --gx {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 18%;
-}
-@property --gy {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: -12%;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -95,159 +83,42 @@
 }
 
 @layer components {
-  /* ══════════════════════════════════════════════════════════
-     LIQUID GLASS material system — iOS Liquid Glass anatomy:
-     1. translucent tint fill (adapts to content beneath)
-     2. backdrop blur + saturation (the frost)
-     3. pointer-tracked specular that GLIDES (--gx/--gy, @property)
-     4. asymmetric edge light: bright crown, dark under-belly
-     5. SVG rim refraction — the lens bends what's behind it
-     ══════════════════════════════════════════════════════════ */
+  /* ==========================================================
+     Surface system - flat, opaque cards.
+     The backdrop blurs and the SVG displacement lens are gone: they
+     repainted the whole viewport on every scroll frame, which is what
+     made the site crawl on phones.
+     ========================================================== */
 
   .glass,
   .glass-strong {
     position: relative;
     isolation: isolate;
-    --gx: 18%;
-    --gy: -12%;
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.09),
-      rgba(255, 255, 255, 0.035) 42%,
-      rgba(255, 255, 255, 0.06) 100%
-    );
-    -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.05);
-    backdrop-filter: blur(28px) saturate(190%) brightness(1.05);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-      inset 1px 0 0 rgba(255, 255, 255, 0.07),
-      inset -1px 0 0 rgba(255, 255, 255, 0.07),
-      inset 0 -14px 30px -16px rgba(0, 0, 0, 0.5),
-      0 16px 44px -20px rgba(0, 0, 0, 0.55);
-  }
-  /* The liquid specular: a soft light that rests at the crown and glides
-     toward the pointer, exactly like iOS glass catching light */
-  .glass::after,
-  .glass-strong::after,
-  .dock::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 0;
-    background:
-      radial-gradient(
-        220px 150px at var(--gx) var(--gy),
-        rgba(255, 255, 255, 0.16),
-        rgba(255, 255, 255, 0.05) 48%,
-        transparent 72%
-      ),
-      radial-gradient(130% 80% at 50% -20%, rgba(255, 255, 255, 0.09), transparent 55%);
-    transition: --gx 0.45s cubic-bezier(0.3, 0.8, 0.4, 1), --gy 0.45s cubic-bezier(0.3, 0.8, 0.4, 1);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #0c0c0c;
   }
   .glass > *,
   .glass-strong > * {
     position: relative;
     z-index: 1;
   }
-  /* Light theme: frosted white lens with a soft dark rim */
   :root:not(.dark) .glass,
   :root:not(.dark) .glass-strong {
-    border-color: rgba(255, 255, 255, 0.9);
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.72),
-      rgba(255, 255, 255, 0.42) 42%,
-      rgba(255, 255, 255, 0.6) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.5),
-      inset 0 -14px 30px -16px rgba(0, 0, 0, 0.1),
-      inset 0 0 0 1px rgba(10, 10, 10, 0.05),
-      0 16px 40px -20px rgba(0, 0, 0, 0.25);
-  }
-  :root:not(.dark) .glass::after,
-  :root:not(.dark) .glass-strong::after,
-  :root:not(.dark) .dock::after {
-    background:
-      radial-gradient(
-        220px 150px at var(--gx) var(--gy),
-        rgba(255, 255, 255, 0.85),
-        rgba(255, 255, 255, 0.3) 48%,
-        transparent 72%
-      ),
-      radial-gradient(130% 80% at 50% -20%, rgba(255, 255, 255, 0.55), transparent 55%);
+    border-color: rgba(10, 10, 10, 0.08);
+    background: #ffffff;
   }
 
-  /* Floating chrome: deepest blur, brightest edge, liquid lens refraction */
+  /* Floating chrome: a step deeper than a plain card */
   .glass-strong {
-    -webkit-backdrop-filter: blur(46px) saturate(220%);
-    backdrop-filter: blur(46px) saturate(220%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.2),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-      0 24px 70px -24px rgba(0, 0, 0, 0.65),
-      0 4px 16px -8px rgba(0, 0, 0, 0.4);
+    background: #121212;
+    box-shadow: 0 14px 34px -26px rgba(0, 0, 0, 0.85);
   }
   :root:not(.dark) .glass-strong {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 1),
-      inset 0 0 0 1px rgba(10, 10, 10, 0.06),
-      0 24px 64px -26px rgba(0, 0, 0, 0.3),
-      0 4px 14px -8px rgba(0, 0, 0, 0.14);
-  }
-  /* Rim refraction on every glass surface: SVG displacement masked to the
-     edges only — soft lens on regular glass, full lens on floating chrome */
-  @supports (backdrop-filter: url(#liquid-lens)) and (-webkit-appearance: none) {
-    .glass-strong::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      z-index: 0;
-      pointer-events: none;
-      -webkit-backdrop-filter: url(#liquid-lens);
-      backdrop-filter: url(#liquid-lens);
-      -webkit-mask-image: radial-gradient(
-        120% 120% at 50% 50%,
-        transparent 46%,
-        black 78%
-      );
-      mask-image: radial-gradient(
-        120% 120% at 50% 50%,
-        transparent 46%,
-        black 78%
-      );
-    }
-    .glass::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      z-index: 0;
-      pointer-events: none;
-      -webkit-backdrop-filter: url(#liquid-lens-soft);
-      backdrop-filter: url(#liquid-lens-soft);
-      -webkit-mask-image: radial-gradient(
-        120% 120% at 50% 50%,
-        transparent 58%,
-        black 92%
-      );
-      mask-image: radial-gradient(
-        120% 120% at 50% 50%,
-        transparent 58%,
-        black 92%
-      );
-    }
+    background: #ffffff;
+    box-shadow: 0 14px 32px -26px rgba(0, 0, 0, 0.22);
   }
 
-  /* Interactive physics: the light follows the pointer; edges respond.
-     No drop-shadow growth — that is the AI move we are unslopping. */
+  /* Hover: a hair of lift, transform only */
   .glass-lift {
     transition:
       transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
@@ -258,7 +129,7 @@
     border-color: rgba(255, 255, 255, 0.28);
   }
   :root:not(.dark) .glass-lift:hover {
-    border-color: rgba(255, 255, 255, 1);
+    border-color: rgba(10, 10, 10, 0.18);
   }
 
   /* Glass button (secondary CTA, chips, icon buttons) */
@@ -280,15 +151,10 @@
     transform: translateY(0) scale(0.98);
   }
   :root:not(.dark) .glass-btn:hover {
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.92),
-      rgba(255, 255, 255, 0.65) 42%,
-      rgba(255, 255, 255, 0.8) 100%
-    );
+    background: #f4f4f5;
   }
 
-  /* Frosted pill input (opencircle-style, now liquid) */
+  /* Pill input */
   .frost-pill {
     @apply w-full rounded-full px-5 py-3 text-sm outline-none transition-all;
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -298,21 +164,14 @@
       rgba(255, 255, 255, 0.03) 50%,
       rgba(255, 255, 255, 0.05)
     );
-    -webkit-backdrop-filter: blur(30px) saturate(190%);
-    backdrop-filter: blur(30px) saturate(190%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
       inset 0 -1px 0 rgba(255, 255, 255, 0.05),
       0 10px 34px -18px rgba(0, 0, 0, 0.5);
   }
   :root:not(.dark) .frost-pill {
-    border-color: rgba(255, 255, 255, 0.9);
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.8),
-      rgba(255, 255, 255, 0.5) 50%,
-      rgba(255, 255, 255, 0.68)
-    );
+    border-color: rgba(10, 10, 10, 0.10);
+    background: #fafafa;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 1),
       inset 0 0 0 1px rgba(10, 10, 10, 0.05),
@@ -345,7 +204,7 @@
   .bronze-metal {
     background: linear-gradient(135deg, #7c4a21 0%, #c08552 48%, #7c4a21 100%);
   }
-  /* Metallic strips catch a liquid-glass shine */
+  /* Metallic podium strips */
   .gold-metal,
   .silver-metal,
   .bronze-metal {
@@ -354,62 +213,21 @@
       0 6px 18px -8px rgba(0, 0, 0, 0.5);
   }
 
-  /* Floating dock — heavy liquid lens */
+  /* Docked bottom bar - flat, opaque, full width */
   .dock {
     @apply fixed inset-x-0 bottom-0 z-50;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-left-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    background: linear-gradient(
-      180deg,
-      rgba(36, 36, 36, 0.7),
-      rgba(16, 16, 16, 0.76) 50%,
-      rgba(28, 28, 28, 0.7)
-    );
-    -webkit-backdrop-filter: blur(50px) saturate(220%);
-    backdrop-filter: blur(50px) saturate(220%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-      inset 1px 0 0 rgba(255, 255, 255, 0.08),
-      inset -1px 0 0 rgba(255, 255, 255, 0.08),
-      0 24px 64px -20px rgba(0, 0, 0, 0.7),
-      0 4px 14px -6px rgba(0, 0, 0, 0.45);
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    background: #0c0c0c;
   }
   .dock > * {
     position: relative;
     z-index: 1;
   }
   :root:not(.dark) .dock {
-    border-color: rgba(255, 255, 255, 0.95);
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.85),
-      rgba(255, 255, 255, 0.6) 50%,
-      rgba(255, 255, 255, 0.78)
-    );
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 1),
-      inset 0 0 0 1px rgba(10, 10, 10, 0.06),
-      0 24px 60px -22px rgba(0, 0, 0, 0.35),
-      0 4px 12px -6px rgba(0, 0, 0, 0.18);
+    border-color: rgba(10, 10, 10, 0.08);
+    background: #ffffff;
   }
-  @supports (backdrop-filter: url(#liquid-lens)) and (-webkit-appearance: none) {
-    .dock::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      z-index: 0;
-      pointer-events: none;
-      -webkit-backdrop-filter: url(#liquid-lens);
-      backdrop-filter: url(#liquid-lens);
-      -webkit-mask-image: radial-gradient(130% 140% at 50% 50%, transparent 42%, black 76%);
-      mask-image: radial-gradient(130% 140% at 50% 50%, transparent 42%, black 76%);
-    }
-  }
-  /* Liquid active state inside the dock */
+  /* Active state inside the dock */
   .dock a[aria-current="page"] {
     background: radial-gradient(
       100% 130% at 50% 0%,
@@ -431,25 +249,7 @@
       inset 0 0 0 1px rgba(10, 10, 10, 0.07);
   }
 
-  /* Ambient light behind everything — gives the glass something to refract */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(640px 420px at 12% -6%, rgba(255, 255, 255, 0.04), transparent 62%),
-      radial-gradient(720px 520px at 92% 8%, rgba(255, 255, 255, 0.032), transparent 62%),
-      radial-gradient(900px 640px at 50% 115%, rgba(255, 255, 255, 0.028), transparent 62%);
-  }
-  :root:not(.dark) body::before {
-    background:
-      radial-gradient(640px 420px at 12% -6%, rgba(10, 10, 10, 0.045), transparent 62%),
-      radial-gradient(720px 520px at 92% 8%, rgba(10, 10, 10, 0.035), transparent 62%),
-      radial-gradient(900px 640px at 50% 115%, rgba(10, 10, 10, 0.03), transparent 62%);
-  }
-  /* Reduced motion: drop the lifts and the light glide, keep the glass */
+  /* Reduced motion: drop the lifts */
   @media (prefers-reduced-motion: reduce) {
     .glass-lift,
     .glass-btn {
@@ -457,11 +257,6 @@
     }
     .glass-lift:hover {
       transform: none;
-    }
-    .glass::after,
-    .glass-strong::after,
-    .dock::after {
-      transition: none;
     }
   }
 
