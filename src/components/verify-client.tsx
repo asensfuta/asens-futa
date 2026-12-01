@@ -375,10 +375,7 @@ export function VerifyClient({
             <div>
               <p className="text-sm font-medium">Card verified</p>
               <p className="font-mono text-[11px] text-subtle">
-                {result.provider === "gemini"
-                  ? "Vision analysis"
-                  : "On-device OCR"}{" "}
-                · confidence {Math.round((edited.confidence ?? 0.5) * 100)}%
+                Confirm your details below
               </p>
             </div>
           </div>
