@@ -28,7 +28,7 @@ export function MobileDock({ viewer }: { viewer: ViewerProp }) {
 
   return (
     <nav
-      className="dock flex items-center gap-1 px-2 py-2 sm:bottom-6"
+      className="dock flex w-full items-center justify-around gap-1 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       aria-label="Dock"
     >
       {items.map((item) => {

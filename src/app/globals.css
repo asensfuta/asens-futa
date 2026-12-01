@@ -356,8 +356,11 @@
 
   /* Floating dock — heavy liquid lens */
   .dock {
-    @apply fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full;
+    @apply fixed inset-x-0 bottom-0 z-50;
     border: 1px solid rgba(255, 255, 255, 0.18);
+    border-left-width: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
     background: linear-gradient(
       180deg,
       rgba(36, 36, 36, 0.7),

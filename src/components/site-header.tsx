@@ -15,8 +15,9 @@ type ViewerProp = {
 
 export function SiteHeader({ viewer }: { viewer: ViewerProp }) {
   return (
-    <header className="fixed inset-x-0 top-3 z-50 px-3 sm:top-4 sm:px-4">
-      <div className="glass-strong mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 rounded-full pl-3 pr-1.5 sm:pl-4 sm:pr-2">
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div className="glass-strong w-full border-x-0 border-t-0 rounded-none">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 pl-3 pr-1.5 sm:pl-4 sm:pr-2">
         <LogoLockup compact />
 
         <nav className="hidden items-center md:flex" aria-label="Primary">
@@ -38,6 +39,7 @@ export function SiteHeader({ viewer }: { viewer: ViewerProp }) {
               className="whitespace-nowrap rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
             />
           )}
+        </div>
         </div>
       </div>
     </header>

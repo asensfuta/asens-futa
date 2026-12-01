@@ -100,7 +100,7 @@ export default async function RootLayout({
           </filter>
         </svg>
         <SiteHeader viewer={viewer} />
-        <main className="flex-1 pb-24 pt-20 sm:pt-24">{children}</main>
+        <main className="flex-1 pb-24 pt-14">{children}</main>
         <SiteFooter />
         <MobileDock viewer={viewer} />
       </body>
