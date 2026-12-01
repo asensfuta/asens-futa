@@ -72,17 +72,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Submissions are closed for this week." }, { status: 403 });
   }
 
-  const existing = await db.project.findUnique({
-    where: { builderId_cycleId: { builderId: student.id, cycleId: cycle.id } },
-    select: { slug: true },
-  });
-  if (existing) {
-    return NextResponse.json(
-      { error: "You have already launched this week. Edit your project from your profile.", slug: existing.slug },
-      { status: 409 }
-    );
-  }
-
   const body = (await req.json()) as Record<string, unknown>;
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const tagline = typeof body.tagline === "string" ? body.tagline.trim() : "";

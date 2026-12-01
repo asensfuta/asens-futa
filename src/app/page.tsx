@@ -87,7 +87,7 @@ export default async function HomePage() {
               {
                 icon: Rocket,
                 title: "Ship and submit",
-                body: "Launch one project per weekly cycle with a demo link, repository, tech stack and screenshots.",
+                body: "Launch your project in the weekly cycle with a demo link, repository, tech stack and screenshots.",
               },
               {
                 icon: Trophy,

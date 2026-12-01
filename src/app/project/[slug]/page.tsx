@@ -201,6 +201,7 @@ export default async function ProjectPage({
           {student?.id === project.builder.id && votingOpen && (
             <BuilderProjectControls
               projectId={project.id}
+              projectSlug={project.slug}
               projectTitle={project.title}
             />
           )}

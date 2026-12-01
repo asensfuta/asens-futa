@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { getCurrentStudent } from "@/lib/auth";
 import { getActiveCycle, cycleLabel } from "@/lib/cycles";
 import { db } from "@/lib/db";
 import { SubmitForm } from "@/components/submit-form";
 import { VerifyModalTrigger } from "@/components/verify-modal";
-import { ProjectCard } from "@/components/project-card";
 import { Rocket } from "@phosphor-icons/react/ssr";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +14,7 @@ export default async function SubmitPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const isEditMode = (Array.isArray(sp.edit) ? sp.edit[0] : sp.edit) === "1";
+  const editParam = Array.isArray(sp.edit) ? sp.edit[0] : sp.edit;
   const student = await getCurrentStudent();
 
   if (!student) {
@@ -38,19 +36,24 @@ export default async function SubmitPage({
   }
 
   const cycle = await getActiveCycle();
-  const existing = await db.project.findUnique({
-    where: { builderId_cycleId: { builderId: student.id, cycleId: cycle.id } },
-    include: { builder: true, cycle: true, votes: { select: { studentId: true } } },
-  });
+  const editingProject = editParam
+    ? await db.project.findFirst({
+        where: {
+          builderId: student.id,
+          cycleId: cycle.id,
+          ...(editParam !== "1" ? { slug: editParam } : {}),
+        },
+      })
+    : null;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
       <div className="mb-8">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle">
-          {cycleLabel(cycle)} · one launch per week
+          {cycleLabel(cycle)}
         </p>
         <h1 className="font-display mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
-          Submit This Week&apos;s Project
+          {editingProject ? "Edit Your Launch" : "Submit This Week's Project"}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           Anything you shipped counts: a campus tool, a freelance client build,
@@ -64,69 +67,32 @@ export default async function SubmitPage({
         </p>
       </div>
 
-      {existing && !isEditMode ? (
-        <div className="flex flex-col gap-4">
-          <div className="glass rounded-3xl p-5">
-            <h2 className="font-display text-base font-medium">You already launched this week</h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              One project per builder per week keeps the race fair. Gather
-              upvotes, then come back next Monday for a fresh cycle.
-            </p>
-          </div>
-          <ProjectCard
-            project={{
-              ...existing,
-              voteCount: existing.votes.length,
-              hasVoted: false,
-              winnerCycleId: undefined,
-            }}
-            rank={0}
-            votingOpen={false}
-            viewerId={student.id}
-          />
-          <div className="flex items-center justify-center gap-4">
-            <Link
-              href={`/project/${existing.slug}`}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              View your launch page
-            </Link>
-            <Link
-              href="/submit?edit=1"
-              className="glass-btn rounded-full px-4 py-1.5 text-sm font-medium"
-            >
-              Edit launch
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <SubmitForm
-          cycleLabel={cycleLabel(cycle)}
-          builder={{
-            id: student.id,
-            fullName: student.fullName,
-            matricNumber: student.matricNumber,
-            level: student.level,
-            avatarMediaId: student.avatarMediaId,
-          }}
-          initialProject={
-            existing && isEditMode
-              ? {
-                  id: existing.id,
-                  slug: existing.slug,
-                  title: existing.title,
-                  tagline: existing.tagline,
-                  description: existing.description,
-                  demoUrl: existing.demoUrl,
-                  repoUrl: existing.repoUrl,
-                  techStack: existing.techStack,
-                  thumbnailMediaId: existing.thumbnailMediaId,
-                  screenshotIds: existing.screenshotIds,
-                }
-              : undefined
-          }
-        />
-      )}
+      <SubmitForm
+        cycleLabel={cycleLabel(cycle)}
+        builder={{
+          id: student.id,
+          fullName: student.fullName,
+          matricNumber: student.matricNumber,
+          level: student.level,
+          avatarMediaId: student.avatarMediaId,
+        }}
+        initialProject={
+          editingProject
+            ? {
+                id: editingProject.id,
+                slug: editingProject.slug,
+                title: editingProject.title,
+                tagline: editingProject.tagline,
+                description: editingProject.description,
+                demoUrl: editingProject.demoUrl,
+                repoUrl: editingProject.repoUrl,
+                techStack: editingProject.techStack,
+                thumbnailMediaId: editingProject.thumbnailMediaId,
+                screenshotIds: editingProject.screenshotIds,
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

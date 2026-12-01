@@ -81,7 +81,6 @@ model Project {
   comments Comment[]
   win      WinnerBadge?
 
-  @@unique([builderId, cycleId]) // one launch per builder per week
   @@index([cycleId, disqualified])
   @@index([builderId])
 }
