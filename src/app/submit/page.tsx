@@ -47,24 +47,26 @@ export default async function SubmitPage({
     : null;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="mb-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle">
-          {cycleLabel(cycle)}
-        </p>
-        <h1 className="font-display mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
-          {editingProject ? "Edit Your Launch" : "Submit This Week's Project"}
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Anything you shipped counts: a campus tool, a freelance client build,
-          a hackathon prototype, an open-source PR with a demo. Voting closes{" "}
-          {new Date(cycle.endDate).toLocaleDateString("en-NG", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          })}{" "}
-          at 00:00 WAT.
-        </p>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+        <div>
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+            <span className="h-2 w-2 rounded-full bg-accent" />
+            {cycleLabel(cycle)}
+          </p>
+          <h1 className="font-display mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+            {editingProject ? "Edit Your Launch" : "Launch a Project"}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Shipped a campus tool, freelance build, hackathon prototype, or open-source project? Put it in front of FUTA Software Engineering before voting closes{" "}
+            {new Date(cycle.endDate).toLocaleDateString("en-NG", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+            .
+          </p>
+        </div>
       </div>
 
       <SubmitForm

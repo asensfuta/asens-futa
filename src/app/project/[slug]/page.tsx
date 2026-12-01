@@ -118,7 +118,7 @@ export default async function ProjectPage({
         {/* Main column */}
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
               {project.title}
             </h1>
             <span className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">

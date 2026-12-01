@@ -21,6 +21,7 @@ export function SiteFooter() {
             aria-label="Footer"
           >
             <Link href="/" className="transition-colors hover:text-foreground">Launchpad</Link>
+            <Link href="/builders" className="transition-colors hover:text-foreground">Builders</Link>
             <Link href="/archive" className="transition-colors hover:text-foreground">Archive</Link>
             <Link href="/submit" className="transition-colors hover:text-foreground">Submit a build</Link>
             <Link href="/verify" className="transition-colors hover:text-foreground">Verify student ID</Link>

@@ -1,56 +1,116 @@
 import Link from "next/link";
-import { Archive, Rocket } from "@phosphor-icons/react/ssr";
+import { Archive, Plus, Rocket, User, Users } from "@phosphor-icons/react/ssr";
 import { Countdown } from "./countdown";
 import { VerifyModalTrigger } from "./verify-modal";
-import type { ViewerProp } from "@/lib/viewer";
 
 export function Hero({
   cycleLabel,
   endDate,
   signedIn,
+  viewerName,
+  viewerMatric,
+  totalBuilds,
 }: {
   cycleLabel: string;
   endDate: string;
   signedIn: boolean;
+  viewerName?: string | null;
+  viewerMatric?: string | null;
+  totalBuilds: number;
 }) {
+  if (signedIn && viewerName && viewerMatric) {
+    const firstName = viewerName.split(" ")[0];
+    const profileHref = `/builder/${viewerMatric.replaceAll("/", "-")}`;
+
+    return (
+      <section className="border-b border-border bg-card/50">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+          <div className="glass flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8 lg:flex-row lg:items-center">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+                {cycleLabel} · {totalBuilds} {totalBuilds === 1 ? "build" : "builds"} live
+              </div>
+              <h1 className="font-display mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+                Welcome back, {firstName}.
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Ready to ship something new or back your favorite Software Engineering builds this week?
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/submit"
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                >
+                  <Plus className="h-4 w-4" weight="bold" />
+                  Launch a build
+                </Link>
+                <Link
+                  href={profileHref}
+                  className="glass-btn inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm font-medium"
+                >
+                  <User className="h-4 w-4" />
+                  My profile
+                </Link>
+                <Link
+                  href="/builders"
+                  className="glass-btn inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm font-medium"
+                >
+                  <Users className="h-4 w-4" />
+                  Leaderboard
+                </Link>
+              </div>
+            </div>
+
+            <div className="shrink-0">
+              <Countdown endDate={endDate} cycleLabel={cycleLabel} />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="hero-grid border-b border-border">
-      <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pb-16 pt-16 text-center sm:px-6 sm:pb-20 sm:pt-24">
-        <h1 className="font-display text-5xl font-normal leading-[1.02] tracking-[-0.02em] sm:text-7xl">
+      <div className="mx-auto flex max-w-4xl flex-col items-center px-4 pb-14 pt-14 text-center sm:px-6 sm:pb-20 sm:pt-20">
+        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+          <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+          ASENS FUTA · {cycleLabel}
+        </div>
+
+        <h1 className="font-display mt-5 text-4xl font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
           Ship your build.
           <br />
           Claim the week.
         </h1>
 
         <p className="mt-5 max-w-xl text-balance text-sm leading-relaxed text-muted-foreground sm:text-base">
-          The official launchpad of Software Engineering, FUTA. Launch what you
-          shipped this week, earn the department&apos;s upvotes, and take your
-          place on the podium.
+          The official Software Engineering launchpad at FUTA. Share what you
+          built, earn community upvotes, and climb the weekly podium.
         </p>
 
         <div className="mt-8">
           <Countdown endDate={endDate} cycleLabel={cycleLabel} />
         </div>
 
-        <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
+        <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
           <Link
             href="/submit"
-            className="group inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-all hover:opacity-85 active:scale-[0.98]"
+            className="group inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-all hover:opacity-90 active:scale-[0.98]"
           >
-            <Rocket className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
-            Submit This Week&apos;s Project
+            <Rocket className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5" />
+            Launch a Project
           </Link>
-          {signedIn ? (
-            <Link
-              href="/archive"
-              className="glass glass-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium"
-            >
-              <Archive className="h-4 w-4" />
-              Explore the Archive
-            </Link>
-          ) : (
-            <VerifyModalTrigger className="glass glass-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium" />
-          )}
+          <VerifyModalTrigger className="glass glass-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium" />
+          <Link
+            href="/archive"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Archive className="h-4 w-4" />
+            Archive
+          </Link>
         </div>
       </div>
     </section>

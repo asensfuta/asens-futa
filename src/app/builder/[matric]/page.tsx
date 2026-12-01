@@ -90,7 +90,7 @@ export default async function BuilderPage({
               ringClass="ring-2 ring-gold ring-offset-2 ring-offset-background"
             />
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-2xl font-medium tracking-tight sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 {student.fullName}
               </h1>
               <p className="mt-1.5 inline-flex items-center gap-1.5 font-mono text-sm text-muted-foreground">

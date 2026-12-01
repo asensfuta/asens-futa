@@ -34,7 +34,7 @@ export default async function SettingsPage() {
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle">
           Profile settings
         </p>
-        <h1 className="font-display mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
+        <h1 className="font-display mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
           Make your showcase yours
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

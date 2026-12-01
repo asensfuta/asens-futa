@@ -25,6 +25,9 @@ export default async function HomePage() {
         cycleLabel={cycleLabel(cycle)}
         endDate={new Date(cycle.endDate).toISOString()}
         signedIn={Boolean(student)}
+        viewerName={student?.fullName ?? null}
+        viewerMatric={student?.matricNumber ?? null}
+        totalBuilds={projects.length}
       />
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
@@ -74,43 +77,54 @@ export default async function HomePage() {
           )}
         </div>
 
-        {/* How it works */}
-        <div className="glass mt-16 rounded-3xl p-6 sm:p-8">
-          <h2 className="font-display text-lg font-medium tracking-tight">How the launchpad works</h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[
-              {
-                icon: SealCheck,
-                title: "Verify your ID",
-                body: "Snap your FUTA student ID card. We extract your name and SEN/XX/XXXX matric number automatically, with no passwords.",
-              },
-              {
-                icon: Rocket,
-                title: "Ship and submit",
-                body: "Launch your project in the weekly cycle with a demo link, repository, tech stack and screenshots.",
-              },
-              {
-                icon: Trophy,
-                title: "Claim the week",
-                body: "Verified students upvote all week. Voting locks Monday 00:00 WAT; the #1 build is crowned and archived to the hall of fame.",
-              },
-            ].map((step) => (
-              <div key={step.title} className="glass rounded-2xl p-5">
-                <step.icon className="h-5 w-5 text-muted-foreground" />
-                <p className="mt-3 text-sm font-medium">{step.title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                  {step.body}
+        {/* How it works (shown to visitors; signed-in builders see quick archive/leaderboard links) */}
+        {!student ? (
+          <div className="glass mt-16 rounded-3xl p-6 sm:p-8">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+                  How it works
                 </p>
+                <h2 className="font-display mt-1 text-xl font-bold tracking-tight">
+                  From local repo to departmental podium
+                </h2>
               </div>
-            ))}
+              <Link
+                href="/archive"
+                className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Browse past weeks <CaretRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              {[
+                {
+                  icon: SealCheck,
+                  title: "1. Verify your ID",
+                  body: "Snap your FUTA student ID card or 100L JAMB slip. No passwords, just instant verification.",
+                },
+                {
+                  icon: Rocket,
+                  title: "2. Launch your build",
+                  body: "Add your GitHub repo to auto-fill details, upload screenshots, and publish in seconds.",
+                },
+                {
+                  icon: Trophy,
+                  title: "3. Claim the week",
+                  body: "Verified students upvote all week. Voting locks Monday 00:00 WAT and the #1 build is crowned.",
+                },
+              ].map((step) => (
+                <div key={step.title} className="rounded-2xl border border-border bg-muted/40 p-5">
+                  <step.icon className="h-5 w-5 text-accent" />
+                  <p className="mt-3 text-sm font-semibold">{step.title}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    {step.body}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-          <Link
-            href="/archive"
-            className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Browse past weeks in the archive <CaretRight className="h-4 w-4" />
-          </Link>
-        </div>
+        ) : null}
       </div>
     </div>
   );

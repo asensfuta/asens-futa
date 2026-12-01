@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import ReactMarkdown from "react-markdown";
 import {
   CaretLeft,
   CaretRight,
+  CheckCircle,
   CircleNotch,
+  Eye,
   GithubLogo,
   Globe,
   ImageSquare,
   MagicWand,
+  PencilSimple,
   Plus,
+  Rocket,
   X,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "@/lib/utils";
@@ -71,6 +76,7 @@ export function SubmitForm({
   const [title, setTitle] = useState(initialProject?.title ?? "");
   const [tagline, setTagline] = useState(initialProject?.tagline ?? "");
   const [description, setDescription] = useState(initialProject?.description ?? "");
+  const [descTab, setDescTab] = useState<"write" | "preview">("write");
   const [demoUrl, setDemoUrl] = useState(initialProject?.demoUrl ?? "");
   const [repoUrl, setRepoUrl] = useState(initialProject?.repoUrl ?? "");
   const [tags, setTags] = useState<string[]>(initialProject?.techStack ?? []);
@@ -200,7 +206,7 @@ export function SubmitForm({
       }
       setRepoNotice("Auto-filled details from GitHub.");
     } catch {
-      // silent fail on auto-fill
+      // silent fail
     } finally {
       setFetchingRepo(false);
     }
@@ -245,367 +251,432 @@ export function SubmitForm({
     }
   }
 
-  const ready =
-    title.trim().length >= 3 &&
-    tagline.trim().length >= 5 &&
-    description.trim().length >= 30;
+  const titleOk = title.trim().length >= 3;
+  const taglineOk = tagline.trim().length >= 5;
+  const descOk = description.trim().length >= 30;
+  const ready = titleOk && taglineOk && descOk;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Links first or with GitHub auto-fill */}
-      <div className="glass rounded-3xl p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            Links
+    <div className="grid gap-8 lg:grid-cols-[1.25fr_0.9fr] lg:items-start">
+      {/* Left column: Form steps */}
+      <div className="flex flex-col gap-5">
+        {/* 1. Links & GitHub Auto-fill */}
+        <section className="glass rounded-3xl p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              1. Links & Auto-fill
+            </h2>
+            {fetchingRepo ? (
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-subtle">
+                <CircleNotch className="h-3.5 w-3.5 animate-spin" /> Reading repo...
+              </span>
+            ) : repoNotice ? (
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-accent">
+                <MagicWand className="h-3.5 w-3.5" /> {repoNotice}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                <GithubLogo className="h-3.5 w-3.5" /> GitHub Repo URL
+              </span>
+              <input
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData("text");
+                  if (pasted) setTimeout(() => autofillFromGithub(pasted), 50);
+                }}
+                onBlur={() => autofillFromGithub(repoUrl)}
+                placeholder="https://github.com/you/repo"
+                className="frost-pill"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                <Globe className="h-3.5 w-3.5" /> Live Demo URL
+              </span>
+              <input
+                value={demoUrl}
+                onChange={(e) => setDemoUrl(e.target.value)}
+                placeholder="https://yourbuild.vercel.app"
+                className="frost-pill"
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* 2. Core Details */}
+        <section className="glass rounded-3xl p-5 sm:p-6">
+          <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            2. Project Details
           </h2>
-          {fetchingRepo && (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-subtle">
-              <CircleNotch className="h-3.5 w-3.5 animate-spin" /> Fetching GitHub repo...
-            </span>
-          )}
-          {!fetchingRepo && repoNotice && (
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-500">
-              <MagicWand className="h-3.5 w-3.5" /> {repoNotice}
-            </span>
-          )}
-        </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-              <GithubLogo className="h-3.5 w-3.5" /> GitHub repo URL (auto-fills)
+
+          <label className="mt-4 block">
+            <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+              Project title
             </span>
             <input
-              value={repoUrl}
-              onChange={(e) => {
-                const v = e.target.value;
-                setRepoUrl(v);
-              }}
-              onPaste={(e) => {
-                const pasted = e.clipboardData.getData("text");
-                if (pasted) {
-                  setTimeout(() => autofillFromGithub(pasted), 50);
-                }
-              }}
-              onBlur={() => autofillFromGithub(repoUrl)}
-              placeholder="https://github.com/you/yourbuild"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. CoursePadi"
+              maxLength={80}
               className="frost-pill"
             />
           </label>
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-              <Globe className="h-3.5 w-3.5" /> Live demo URL
+
+          <label className="mt-4 block">
+            <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+              One-line tagline
             </span>
             <input
-              value={demoUrl}
-              onChange={(e) => setDemoUrl(e.target.value)}
-              placeholder="https://yourbuild.vercel.app"
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              placeholder="Past questions, solved together."
+              maxLength={120}
               className="frost-pill"
             />
           </label>
-        </div>
-      </div>
 
-      {/* Core details */}
-      <div className="glass rounded-3xl p-5 sm:p-6">
-        <label className="block">
-          <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-            Project title
-          </span>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. CoursePadi"
-            maxLength={80}
-            className="frost-pill"
-          />
-        </label>
-        <label className="mt-4 block">
-          <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-            One-line tagline
-          </span>
-          <input
-            value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
-            placeholder="Past questions, solved together."
-            maxLength={120}
-            className="frost-pill"
-          />
-        </label>
-        <label className="mt-4 block">
-          <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-            Description (Markdown supported)
-          </span>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={6}
-            maxLength={4000}
-            placeholder="What did you build, who is it for, what problem does it solve, and what did you learn?"
-            className="frost-pill w-full resize-none rounded-3xl px-5 py-4 text-sm"
-          />
-          <span className="mt-1 block text-right font-mono text-[11px] text-subtle">
-            {description.length}/4000
-          </span>
-        </label>
-
-        <div className="mt-2 block">
-          <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-            Tech stack (press Enter to add, max 8)
-          </span>
-          <div className="frost-pill flex flex-wrap items-center gap-1.5 !py-2.5">
-            {tags.map((t) => (
-              <span
-                key={t}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-1 font-mono text-[11px]"
-              >
-                {t}
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                Description (Markdown supported)
+              </span>
+              <div className="inline-flex rounded-full border border-border p-0.5">
                 <button
                   type="button"
-                  onClick={() => setTags((x) => x.filter((y) => y !== t))}
-                  aria-label={`Remove ${t}`}
-                  className="text-subtle hover:text-foreground"
+                  onClick={() => setDescTab("write")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                    descTab === "write"
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
                 >
-                  <X className="h-3 w-3" />
+                  <PencilSimple className="h-3 w-3" /> Write
                 </button>
-              </span>
-            ))}
-            <input
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === ",") {
-                  e.preventDefault();
-                  addTag();
-                }
-              }}
-              onBlur={addTag}
-              placeholder={tags.length === 0 ? "React, Flask, Postgres..." : "add another"}
-              className="min-w-[120px] flex-1 bg-transparent text-sm outline-none"
-              maxLength={24}
-            />
-          </div>
+                <button
+                  type="button"
+                  onClick={() => setDescTab("preview")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                    descTab === "preview"
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Eye className="h-3 w-3" /> Preview
+                </button>
+              </div>
+            </div>
 
-          {/* Suggested clickable tech tags */}
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {SUGGESTED_TAGS.filter(
-              (s) => !tags.some((t) => t.toLowerCase() === s.toLowerCase())
-            ).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => addTagValue(s)}
-                className="rounded-full border border-border px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-              >
-                + {s}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Media with drag-and-drop and reorderable screenshots */}
-      <div className="glass rounded-3xl p-5 sm:p-6">
-        <h2 className="font-display text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          Media
-        </h2>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <label
-            onDragOver={(e) => {
-              e.preventDefault();
-              setThumbDrag(true);
-            }}
-            onDragLeave={() => setThumbDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setThumbDrag(false);
-              const f = e.dataTransfer.files?.[0];
-              if (f && f.type.startsWith("image/")) void handleThumbFile(f);
-            }}
-            className={cn(
-              "glass col-span-2 flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-dashed text-center transition-colors",
-              thumbDrag ? "border-foreground bg-foreground/5" : "hover:border-foreground/40"
-            )}
-          >
-            {thumbnail ? (
-              <img
-                src={thumbnail.url}
-                alt="Project thumbnail"
-                className="h-full w-full rounded-2xl object-cover"
+            {descTab === "write" ? (
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={6}
+                maxLength={4000}
+                placeholder="What problem does it solve, how did you build it, and what did you learn?"
+                className="frost-pill w-full resize-y rounded-2xl px-4 py-3 text-sm"
               />
             ) : (
-              <>
-                <ImageSquare className="h-5 w-5 text-subtle" />
-                <span className="px-3 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                  Drop or click thumbnail
-                </span>
-              </>
+              <div className="min-h-[156px] rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-relaxed [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc">
+                {description.trim() ? (
+                  <ReactMarkdown>{description}</ReactMarkdown>
+                ) : (
+                  <p className="text-subtle">Nothing to preview yet.</p>
+                )}
+              </div>
             )}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) void handleThumbFile(f);
-              }}
-              className="hidden"
-              aria-label="Upload thumbnail"
-            />
-          </label>
+            <span className="mt-1 block text-right font-mono text-[11px] text-subtle">
+              {description.length}/4000
+            </span>
+          </div>
 
-          {shots.map((s, idx) => (
-            <div
-              key={s.id}
-              className="relative col-span-1 aspect-[4/3] overflow-hidden rounded-2xl border border-border"
-            >
-              <img src={s.url} alt={`Screenshot ${idx + 1}`} className="h-full w-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setShots((x) => x.filter((y) => y.id !== s.id))}
-                aria-label="Remove screenshot"
-                className="absolute right-1.5 top-1.5 rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3 w-3" />
-              </button>
-              {shots.length > 1 && (
-                <div className="absolute bottom-1.5 left-1.5 flex gap-1">
+          {/* Tech Stack */}
+          <div className="mt-3">
+            <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+              Tech stack (max 8)
+            </span>
+            <div className="frost-pill flex flex-wrap items-center gap-1.5 !py-2">
+              {tags.map((t) => (
+                <span
+                  key={t}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 font-mono text-[11px]"
+                >
+                  {t}
                   <button
                     type="button"
-                    disabled={idx === 0}
-                    onClick={() => moveShot(idx, -1)}
-                    aria-label="Move screenshot left"
-                    className="rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                    onClick={() => setTags((x) => x.filter((y) => y !== t))}
+                    aria-label={`Remove ${t}`}
+                    className="text-subtle hover:text-foreground"
                   >
-                    <CaretLeft className="h-3 w-3" />
+                    <X className="h-3 w-3" />
                   </button>
-                  <button
-                    type="button"
-                    disabled={idx === shots.length - 1}
-                    onClick={() => moveShot(idx, 1)}
-                    aria-label="Move screenshot right"
-                    className="rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                  >
-                    <CaretRight className="h-3 w-3" />
-                  </button>
-                </div>
-              )}
+                </span>
+              ))}
+              <input
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === ",") {
+                    e.preventDefault();
+                    addTag();
+                  }
+                }}
+                onBlur={addTag}
+                placeholder={tags.length === 0 ? "Next.js, Postgres, Tailwind..." : "Add tag"}
+                className="min-w-[120px] flex-1 bg-transparent text-sm outline-none"
+                maxLength={24}
+              />
             </div>
-          ))}
 
-          {shots.length < 3 && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {SUGGESTED_TAGS.filter(
+                (s) => !tags.some((t) => t.toLowerCase() === s.toLowerCase())
+              ).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => addTagValue(s)}
+                  className="rounded-full border border-border px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+                >
+                  + {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Media */}
+        <section className="glass rounded-3xl p-5 sm:p-6">
+          <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            3. Media
+          </h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <label
               onDragOver={(e) => {
                 e.preventDefault();
-                setShotDrag(true);
+                setThumbDrag(true);
               }}
-              onDragLeave={() => setShotDrag(false)}
+              onDragLeave={() => setThumbDrag(false)}
               onDrop={(e) => {
                 e.preventDefault();
-                setShotDrag(false);
-                void handleShotFiles(Array.from(e.dataTransfer.files ?? []));
+                setThumbDrag(false);
+                const f = e.dataTransfer.files?.[0];
+                if (f && f.type.startsWith("image/")) void handleThumbFile(f);
               }}
               className={cn(
-                "glass col-span-1 flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-dashed text-center transition-colors",
-                shotDrag ? "border-foreground bg-foreground/5" : "hover:border-foreground/40"
+                "glass col-span-2 flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-dashed text-center transition-colors",
+                thumbDrag ? "border-accent bg-accent/5" : "hover:border-foreground/40"
               )}
             >
-              <Plus className="h-5 w-5 text-subtle" />
-              <span className="px-2 font-mono text-[9px] uppercase tracking-wider text-subtle">
-                Drop shot
-              </span>
+              {thumbnail ? (
+                <img
+                  src={thumbnail.url}
+                  alt="Project thumbnail"
+                  className="h-full w-full rounded-2xl object-cover"
+                />
+              ) : (
+                <>
+                  <ImageSquare className="h-5 w-5 text-subtle" />
+                  <span className="px-3 font-mono text-[10px] uppercase tracking-wider text-subtle">
+                    Drop or click thumbnail
+                  </span>
+                </>
+              )}
               <input
                 type="file"
                 accept="image/*"
-                multiple
                 onChange={(e) => {
-                  const files = Array.from(e.target.files ?? []);
+                  const f = e.target.files?.[0];
                   e.target.value = "";
-                  void handleShotFiles(files);
+                  if (f) void handleThumbFile(f);
                 }}
                 className="hidden"
-                aria-label="Add screenshots"
+                aria-label="Upload thumbnail"
               />
             </label>
+
+            {shots.map((s, idx) => (
+              <div
+                key={s.id}
+                className="relative col-span-1 aspect-[4/3] overflow-hidden rounded-2xl border border-border"
+              >
+                <img src={s.url} alt={`Screenshot ${idx + 1}`} className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setShots((x) => x.filter((y) => y.id !== s.id))}
+                  aria-label="Remove screenshot"
+                  className="absolute right-1.5 top-1.5 rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+                {shots.length > 1 && (
+                  <div className="absolute bottom-1.5 left-1.5 flex gap-1">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveShot(idx, -1)}
+                      aria-label="Move screenshot left"
+                      className="rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                    >
+                      <CaretLeft className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === shots.length - 1}
+                      onClick={() => moveShot(idx, 1)}
+                      aria-label="Move screenshot right"
+                      className="rounded-full bg-background/90 p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                    >
+                      <CaretRight className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {shots.length < 3 && (
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setShotDrag(true);
+                }}
+                onDragLeave={() => setShotDrag(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setShotDrag(false);
+                  void handleShotFiles(Array.from(e.dataTransfer.files ?? []));
+                }}
+                className={cn(
+                  "glass col-span-1 flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-dashed text-center transition-colors",
+                  shotDrag ? "border-accent bg-accent/5" : "hover:border-foreground/40"
+                )}
+              >
+                <Plus className="h-5 w-5 text-subtle" />
+                <span className="px-2 font-mono text-[9px] uppercase tracking-wider text-subtle">
+                  Drop shot
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    void handleShotFiles(files);
+                  }}
+                  className="hidden"
+                  aria-label="Add screenshots"
+                />
+              </label>
+            )}
+          </div>
+          <p className="mt-3 font-mono text-[11px] text-subtle">
+            Thumbnail + up to 3 reorderable screenshots · stored on Cloudinary
+          </p>
+        </section>
+      </div>
+
+      {/* Right column: Sticky Live Preview + Checklist + Launch CTA */}
+      <aside className="flex flex-col gap-5 lg:sticky lg:top-20">
+        <div className="flex flex-col gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
+            Live launchpad preview
+          </span>
+          <div className="pointer-events-none">
+            <ProjectCard
+              project={{
+                id: initialProject?.id ?? "preview",
+                slug: initialProject?.slug ?? "preview",
+                title: title.trim() || "Your Project Title",
+                tagline: tagline.trim() || "Your one-line tagline will appear here.",
+                description: description.trim(),
+                techStack: tags,
+                demoUrl: demoUrl.trim() || null,
+                repoUrl: repoUrl.trim() || null,
+                thumbnailMediaId: thumbnail?.id ?? null,
+                screenshotIds: shots.map((s) => s.id),
+                createdAt: new Date(),
+                disqualified: false,
+                voteCount: 1,
+                hasVoted: false,
+                builder,
+                cycle: {
+                  id: "preview",
+                  weekNumber: 1,
+                  month: 1,
+                  year: 2026,
+                  status: "ACTIVE",
+                  startDate: new Date(),
+                  endDate: new Date(),
+                },
+              }}
+              rank={1}
+              votingOpen={false}
+              viewerId={null}
+            />
+          </div>
+        </div>
+
+        <div className="glass rounded-3xl p-5">
+          <p className="font-display text-sm font-semibold">Launch readiness</p>
+          <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
+            <li className="flex items-center gap-2">
+              <CheckCircle className={cn("h-4 w-4", titleOk ? "text-accent" : "text-subtle")} />
+              Title (3+ characters)
+            </li>
+            <li className="flex items-center gap-2">
+              <CheckCircle className={cn("h-4 w-4", taglineOk ? "text-accent" : "text-subtle")} />
+              Tagline (5+ characters)
+            </li>
+            <li className="flex items-center gap-2">
+              <CheckCircle className={cn("h-4 w-4", descOk ? "text-accent" : "text-subtle")} />
+              Description (30+ characters)
+            </li>
+          </ul>
+
+          {error && (
+            <p className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-500">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={submit}
+            disabled={busy || !ready}
+            className={cn(
+              "mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all active:scale-[0.99]",
+              ready
+                ? "bg-accent text-accent-foreground hover:opacity-90"
+                : "cursor-not-allowed bg-muted text-subtle"
+            )}
+          >
+            {busy ? (
+              <>
+                <CircleNotch className="h-4 w-4 animate-spin" />
+                {isEdit ? "Saving..." : "Launching..."}
+              </>
+            ) : (
+              <>
+                <Rocket className="h-4 w-4" />
+                {isEdit ? "Save changes" : `Launch into ${cycleLabel}`}
+              </>
+            )}
+          </button>
+
+          {uploading && (
+            <p className="mt-3 flex items-center justify-center gap-2 font-mono text-[11px] text-subtle">
+              <CircleNotch className="h-3.5 w-3.5 animate-spin" /> Uploading images...
+            </p>
           )}
         </div>
-        <p className="mt-3 font-mono text-[11px] text-subtle">
-          Drag & drop or click · Thumbnail + up to 3 reorderable screenshots
-        </p>
-      </div>
-
-      {/* Live ProjectCard Preview */}
-      <div className="flex flex-col gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
-          Live launchpad preview
-        </span>
-        <div className="pointer-events-none opacity-95">
-          <ProjectCard
-            project={{
-              id: initialProject?.id ?? "preview",
-              slug: initialProject?.slug ?? "preview",
-              title: title.trim() || "Your Project Title",
-              tagline: tagline.trim() || "Your one-line tagline will appear here.",
-              description: description.trim(),
-              techStack: tags,
-              demoUrl: demoUrl.trim() || null,
-              repoUrl: repoUrl.trim() || null,
-              thumbnailMediaId: thumbnail?.id ?? null,
-              screenshotIds: shots.map((s) => s.id),
-              createdAt: new Date(),
-              disqualified: false,
-              voteCount: 1,
-              hasVoted: false,
-              builder,
-              cycle: {
-                id: "preview",
-                weekNumber: 1,
-                month: 1,
-                year: 2026,
-                status: "ACTIVE",
-                startDate: new Date(),
-                endDate: new Date(),
-              },
-            }}
-            rank={1}
-            votingOpen={false}
-            viewerId={null}
-          />
-        </div>
-      </div>
-
-      {error && (
-        <p className="glass rounded-2xl px-4 py-3 text-sm font-medium text-red-500">
-          {error}
-        </p>
-      )}
-
-      <button
-        type="button"
-        onClick={submit}
-        disabled={busy || !ready}
-        className={cn(
-          "inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium transition-all active:scale-[0.99] sm:w-auto sm:self-start",
-          ready
-            ? "bg-foreground text-background hover:opacity-85"
-            : "cursor-not-allowed bg-muted text-subtle"
-        )}
-      >
-        {busy ? (
-          <>
-            <CircleNotch className="h-4 w-4 animate-spin" /> {isEdit ? "Saving..." : "Launching..."}
-          </>
-        ) : isEdit ? (
-          "Save changes"
-        ) : (
-          `Launch into ${cycleLabel}`
-        )}
-      </button>
-
-      {uploading && (
-        <p className="flex items-center gap-2 font-mono text-[11px] text-subtle">
-          <CircleNotch className="h-3.5 w-3.5 animate-spin" /> compressing and uploading images...
-        </p>
-      )}
+      </aside>
     </div>
   );
 }
