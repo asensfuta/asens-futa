@@ -1,23 +1,23 @@
 import Link from "next/link";
 import { SealCheck as SealCheck, CaretRight as CaretRight, Rocket, Trophy } from "@phosphor-icons/react/ssr";
 import { getActiveCycle, cycleLabel } from "@/lib/cycles";
-import { getRankedProjectsForCycle } from "@/lib/queries";
+import { getMonthlyLeaderboardProjects, getRankedProjectsForCycle } from "@/lib/queries";
 import { getCurrentStudent } from "@/lib/auth";
 import { Hero } from "@/components/hero";
-import { Podium } from "@/components/podium";
-import { LaunchFeed } from "@/components/launch-feed";
+import { HomeLeaderboard } from "@/components/home-leaderboard";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const student = await getCurrentStudent();
   const cycle = await getActiveCycle();
-  const projects = await getRankedProjectsForCycle(cycle.id, student?.id ?? null);
+  const [projects, monthlyProjects] = await Promise.all([
+    getRankedProjectsForCycle(cycle.id, student?.id ?? null),
+    getMonthlyLeaderboardProjects(cycle.month, cycle.year, student?.id ?? null),
+  ]);
 
   const votingOpen =
     cycle.status === "ACTIVE" && new Date(cycle.endDate).getTime() > Date.now();
-
-  const top3 = projects.slice(0, 3);
 
   return (
     <div>
@@ -31,51 +31,12 @@ export default async function HomePage() {
       />
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        {/* Top 3 podium */}
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg font-medium tracking-tight sm:text-xl">
-            The Podium
-          </h2>
-          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle">
-            Top 3 · {cycleLabel(cycle)}
-          </span>
-        </div>
-        <Podium top3={top3} votingOpen={votingOpen} viewerId={student?.id ?? null} />
-
-        {/* Ranked feed */}
-        <div className="mt-14">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-medium tracking-tight sm:text-xl">
-              This Week&apos;s Launches
-            </h2>
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle">
-              {projects.length} {projects.length === 1 ? "build" : "builds"} · ranked by upvotes
-            </span>
-          </div>
-
-          {projects.length === 0 ? (
-            <div className="glass flex flex-col items-center gap-3 rounded-3xl border-dashed px-6 py-16 text-center">
-              <Rocket className="h-8 w-8 text-subtle" />
-              <p className="text-base font-medium">No builds yet this week</p>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                The podium is wide open. Be the first to launch what you
-                shipped and set the bar for the department.
-              </p>
-              <Link
-                href="/submit"
-                className="mt-2 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
-              >
-                <Rocket className="h-4 w-4" /> Launch the first build
-              </Link>
-            </div>
-          ) : (
-            <LaunchFeed
-              projects={projects}
-              votingOpen={votingOpen}
-              viewerId={student?.id ?? null}
-            />
-          )}
-        </div>
+        <HomeLeaderboard
+          weeklyProjects={projects}
+          monthlyProjects={monthlyProjects}
+          votingOpen={votingOpen}
+          viewerId={student?.id ?? null}
+        />
 
         {/* How it works (shown to visitors; signed-in builders see quick archive/leaderboard links) */}
         {!student ? (

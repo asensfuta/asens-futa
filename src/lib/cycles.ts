@@ -64,7 +64,8 @@ export function cycleLabel(cycle: {
   startDate: Date; month: number; year: number; weekNumber: number;
 }): string {
   void cycle.startDate;
-  return `Week ${cycle.weekNumber} \u2022 ${MONTHS[cycle.month - 1]} ${cycle.year}`;
+  void cycle.weekNumber;
+  return `${MONTHS[cycle.month - 1]} ${cycle.year}`;
 }
 
 export function monthName(month: number): string {

@@ -46,8 +46,7 @@ export function Countdown({
   return (
     <div aria-label={`Time remaining in ${cycleLabel}`}>
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle">
-        {cycleLabel}
-        {left === null ? "" : left ? "" : " · closing"}
+        {left === null ? "Voting window" : "Voting closes in"}
       </p>
       <div className="mt-3 flex items-stretch justify-center gap-2 sm:gap-3">
         {cells.map(([label, value], i) => (

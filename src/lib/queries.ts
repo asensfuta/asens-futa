@@ -79,6 +79,22 @@ export async function getRankedProjectsForCycle(
   return decorateProjects(raw, viewerId);
 }
 
+/** Ranked projects across all cycles in a given month/year. */
+export async function getMonthlyLeaderboardProjects(
+  month: number,
+  year: number,
+  viewerId: string | null
+): Promise<RankedProject[]> {
+  const raw = await db.project.findMany({
+    where: {
+      disqualified: false,
+      cycle: { month, year },
+    },
+    include: { ...projectInclude, votes: { select: { studentId: true } } },
+  });
+  return decorateProjects(raw, viewerId);
+}
+
 /** All projects of a builder across every week (portfolio grid). */
 export async function getProjectsByBuilder(
   builderId: string,

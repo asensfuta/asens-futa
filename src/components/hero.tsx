@@ -29,7 +29,7 @@ export function Hero({
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-                {cycleLabel} · {totalBuilds} {totalBuilds === 1 ? "build" : "builds"} live
+                Weekly Leaderboard · {totalBuilds} {totalBuilds === 1 ? "build" : "builds"} live
               </div>
               <h1 className="font-display mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
                 Welcome back, {firstName}.
@@ -75,12 +75,7 @@ export function Hero({
   return (
     <section className="hero-grid border-b border-border">
       <div className="mx-auto flex max-w-4xl flex-col items-center px-4 pb-14 pt-14 text-center sm:px-6 sm:pb-20 sm:pt-20">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-          <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-          ASENS FUTA · {cycleLabel}
-        </div>
-
-        <h1 className="font-display mt-5 text-4xl font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
+        <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
           Ship your build.
           <br />
           Claim the week.

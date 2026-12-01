@@ -173,7 +173,7 @@ export default async function BuilderPage({
               </p>
               <p className="mt-0.5 text-sm font-medium">
                 {badges[0]
-                  ? `Week ${badges[0].cycle.weekNumber}`
+                  ? `${monthName(badges[0].cycle.month)} ${badges[0].cycle.year}`
                   : "Not yet"}
               </p>
             </div>

@@ -112,7 +112,7 @@ export default async function ArchivePage({
             <section key={g.cycle.id} aria-label={cycleLabel({ ...g.cycle, startDate: new Date() })}>
               <div className="mb-4 flex items-center justify-between border-b border-border pb-2">
                 <h2 className="font-display font-mono text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                  Week {g.cycle.weekNumber} · {monthName(g.cycle.month)} {g.cycle.year}
+                  {monthName(g.cycle.month)} {g.cycle.year}
                 </h2>
                 <span className="font-mono text-[11px] text-subtle">
                   {g.items.length} {g.items.length === 1 ? "build" : "builds"} · voting locked
