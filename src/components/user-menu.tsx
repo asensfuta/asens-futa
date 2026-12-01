@@ -42,12 +42,9 @@ export function UserMenu({ viewer }: { viewer: ViewerProp }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Account menu"
-        className="glass glass-btn flex items-center gap-2 rounded-full p-1 pr-3"
+        className="rounded-full transition-opacity hover:opacity-85 focus:outline-none focus:ring-2 focus:ring-ring"
       >
-        <Avatar mediaId={viewer.avatarMediaId} name={viewer.fullName} className="h-7 w-7 text-xs" />
-        <span className="hidden max-w-[110px] truncate text-xs font-medium sm:block">
-          {viewer.fullName.split(" ")[0]}
-        </span>
+        <Avatar mediaId={viewer.avatarMediaId} name={viewer.fullName} className="h-8 w-8 text-xs" />
       </button>
 
       {open && (
