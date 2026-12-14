@@ -82,7 +82,7 @@ export function UpvoteButton({
         "group flex items-center gap-1.5 rounded-full border font-medium transition-all active:scale-95 disabled:cursor-not-allowed",
         size === "sm" ? "px-2.5 py-1.5 text-xs" : "px-3.5 py-2 text-sm",
         voted
-          ? "border-accent bg-accent text-accent-foreground"
+          ? "liquid-btn"
           : "glass-btn border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
         locked && "opacity-60",
         isOwn && signedIn && "opacity-50"

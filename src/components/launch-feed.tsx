@@ -162,7 +162,7 @@ export function LaunchFeed({
             className={cn(
               "rounded-full px-2.5 py-1 font-mono text-[11px] transition-colors",
               selectedTech === tech
-                ? "bg-accent text-accent-foreground"
+                ? "liquid-btn"
                 : "glass border border-border text-muted-foreground hover:text-foreground"
             )}
           >

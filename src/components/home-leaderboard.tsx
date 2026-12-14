@@ -138,7 +138,7 @@ export function HomeLeaderboard({
             </p>
             <Link
               href="/submit"
-              className="mt-2 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="liquid-btn mt-2 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
             >
               <Rocket className="h-4 w-4" /> Launch the first build
             </Link>
