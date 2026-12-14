@@ -203,6 +203,63 @@ export async function getPendingProjects(): Promise<RankedProject[]> {
   return decorateProjects(raw, null);
 }
 
+export type AdminProjectEntry = RankedProject & { approved: boolean };
+
+export async function getAllProjectsForAdmin(): Promise<AdminProjectEntry[]> {
+  const raw = await db.project.findMany({
+    orderBy: { createdAt: "desc" },
+    include: { ...projectInclude, votes: { select: { studentId: true } } },
+  });
+  return raw.map((p) => ({
+    ...p,
+    approved: p.approved,
+    voteCount: p.votes.length,
+    hasVoted: false,
+  }));
+}
+
+export type AdminStudentEntry = {
+  id: string;
+  fullName: string;
+  matricNumber: string;
+  level: string | null;
+  avatarMediaId: string | null;
+  isAdmin: boolean;
+  hasPassword: boolean;
+  createdAt: Date;
+  projectCount: number;
+  voteCount: number;
+};
+
+export async function getAllStudentsForAdmin(): Promise<AdminStudentEntry[]> {
+  const rows = await db.student.findMany({
+    orderBy: [{ level: "asc" }, { createdAt: "desc" }],
+    select: {
+      id: true,
+      fullName: true,
+      matricNumber: true,
+      level: true,
+      avatarMediaId: true,
+      isAdmin: true,
+      passwordHash: true,
+      createdAt: true,
+      _count: { select: { projects: true, votes: true } },
+    },
+  });
+  return rows.map((s) => ({
+    id: s.id,
+    fullName: s.fullName,
+    matricNumber: s.matricNumber,
+    level: s.level,
+    avatarMediaId: s.avatarMediaId,
+    isAdmin: s.isAdmin,
+    hasPassword: Boolean(s.passwordHash),
+    createdAt: s.createdAt,
+    projectCount: s._count.projects,
+    voteCount: s._count.votes,
+  }));
+}
+
 /** Most recent crowned weekly winners for spotlight strips. */
 export async function getRecentWinners(limit = 3): Promise<RecentWinnerEntry[]> {
   return await db.winnerBadge.findMany({

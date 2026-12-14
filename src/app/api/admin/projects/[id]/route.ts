@@ -14,15 +14,34 @@ export async function PATCH(
     return NextResponse.json({ error: "Directorate admins only." }, { status: 403 });
   }
   const { id } = await params;
-  const body = (await req.json()) as { approved?: boolean };
+  const body = (await req.json()) as {
+    approved?: boolean;
+    disqualified?: boolean;
+    title?: string;
+    tagline?: string;
+    track?: string | null;
+  };
   const project = await db.project.findUnique({ where: { id }, select: { id: true } });
   if (!project) {
     return NextResponse.json({ error: "Project not found." }, { status: 404 });
   }
+  const data: Record<string, unknown> = {};
+  if (typeof body.approved === "boolean") data.approved = body.approved;
+  if (typeof body.disqualified === "boolean") data.disqualified = body.disqualified;
+  if (typeof body.title === "string" && body.title.trim().length >= 3) {
+    data.title = body.title.trim();
+  }
+  if (typeof body.tagline === "string" && body.tagline.trim().length >= 5) {
+    data.tagline = body.tagline.trim();
+  }
+  if (body.track !== undefined) {
+    data.track = body.track ? String(body.track).toUpperCase() : null;
+  }
+
   const updated = await db.project.update({
     where: { id },
-    data: { approved: Boolean(body.approved) },
-    select: { id: true, approved: true },
+    data,
+    select: { id: true, approved: true, disqualified: true, title: true, tagline: true, track: true },
   });
   return NextResponse.json({ ok: true, project: updated });
 }

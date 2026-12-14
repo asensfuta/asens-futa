@@ -15,7 +15,8 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { getActiveCycle, cycleLabel } from "@/lib/cycles";
 import {
-  getPendingProjects,
+  getAllProjectsForAdmin,
+  getAllStudentsForAdmin,
   getRankedProjectsForCycle,
   getRecentWinners,
 } from "@/lib/queries";
@@ -76,11 +77,13 @@ const CHANNELS = [
 export default async function HomePage() {
   const student = await getCurrentStudent();
   const cycle = await getActiveCycle();
-  const [projects, recentWinners, pendingProjects] = await Promise.all([
-    getRankedProjectsForCycle(cycle.id, student?.id ?? null),
-    getRecentWinners(3),
-    student?.isAdmin ? getPendingProjects() : Promise.resolve([]),
-  ]);
+  const [projects, recentWinners, allAdminProjects, allAdminStudents] =
+    await Promise.all([
+      getRankedProjectsForCycle(cycle.id, student?.id ?? null),
+      getRecentWinners(3),
+      student?.isAdmin ? getAllProjectsForAdmin() : Promise.resolve([]),
+      student?.isAdmin ? getAllStudentsForAdmin() : Promise.resolve([]),
+    ]);
 
   const votingOpen =
     cycle.status === "ACTIVE" && new Date(cycle.endDate).getTime() > Date.now();
@@ -90,9 +93,11 @@ export default async function HomePage() {
     <div>
       {student?.isAdmin && (
         <AdminLandingPanel
+          adminId={student.id}
           adminName={student.fullName}
-          pendingProjects={pendingProjects}
-          liveProjects={projects}
+          cycleLabel={cycleLabel(cycle)}
+          allProjects={allAdminProjects}
+          allStudents={allAdminStudents}
         />
       )}
 
