@@ -98,7 +98,7 @@ const GEMINI_PROMPT = `You are verifying a student identity card for the Departm
 Look at the image and decide:
 1. Is this a legible student ID card (from FUTA or any university)?
 2. Extract the holder's full name, matriculation number and department.
-3. The matriculation number format for Software Engineering students is SEN/XX/XXXX where XX is the two-digit admission year and XXXX is the four-digit serial (example: SEN/25/7497).
+3. The matriculation number format for Software Engineering students is SEN/XX/XXXX where XX is the two-digit admission year and XXXX is the four-digit serial (example: SEN/24/0001).
 
 Return STRICT JSON with fields:
 - is_valid_futa_id (boolean): true ONLY if the image is a legible student ID card
@@ -330,7 +330,7 @@ export async function verifyIdCard(
       reason:
         mode === "custom"
           ? `The JAMB registration number could not be validated. It must be 14 characters (12 digits + 2 letters, e.g. 202610012345AB). We read: "${(result.matric_number || "nothing").slice(0, 24)}".`
-          : `The matriculation number could not be validated. It must match the format SEN/XX/XXXX (e.g. SEN/25/7497). We read: "${(result.matric_number || "nothing").slice(0, 24)}".`,
+          : `The matriculation number could not be validated. It must match the format SEN/XX/XXXX (e.g. SEN/24/0001). We read: "${(result.matric_number || "nothing").slice(0, 24)}".`,
       cardHash,
     };
   }

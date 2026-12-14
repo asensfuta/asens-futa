@@ -187,7 +187,7 @@ export function VerifyClient({
       setMatricError(
         verifyType === "custom"
           ? "JAMB Reg No. must be 12 digits + 2 letters (e.g. 202610012345AB)"
-          : "Matric must match SEN/XX/XXXX (e.g. SEN/25/7497)"
+          : "Matric must match SEN/XX/XXXX (e.g. SEN/24/0001)"
       );
     } else {
       setMatricError("");
@@ -282,7 +282,7 @@ export function VerifyClient({
                 type="text"
                 value={loginMatric}
                 onChange={(e) => setLoginMatric(e.target.value.toUpperCase())}
-                placeholder="SEN/25/7497"
+                placeholder="SEN/24/0001"
                 className="frost-pill font-mono"
                 autoComplete="username"
                 required
@@ -510,7 +510,7 @@ export function VerifyClient({
               <p className="mt-2 font-mono text-[11px] text-subtle">
                 {verifyType === "custom"
                   ? "Accepted format: 14-character JAMB Reg No. (e.g. 202610012345AB)"
-                  : "Accepted format: SEN/XX/XXXX (e.g. SEN/25/7497)"}
+                  : "Accepted format: SEN/XX/XXXX (e.g. SEN/24/0001)"}
               </p>
             </div>
           </div>
@@ -553,7 +553,7 @@ export function VerifyClient({
                 type="text"
                 value={edited.matricNumber}
                 onChange={(e) => onMatricChange(e.target.value)}
-                placeholder={verifyType === "custom" ? "202610012345AB" : "SEN/25/7497"}
+                placeholder={verifyType === "custom" ? "202610012345AB" : "SEN/24/0001"}
                 className={cn("frost-pill font-mono", matricError && "border-red-500")}
                 maxLength={verifyType === "custom" ? 14 : 16}
               />

@@ -15,7 +15,7 @@ export function HiddenAdminTrigger({
   const router = useRouter();
   const tapsRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
   const [open, setOpen] = useState(false);
-  const [matricNumber, setMatricNumber] = useState("SEN/25/7497");
+  const [matricNumber, setMatricNumber] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
