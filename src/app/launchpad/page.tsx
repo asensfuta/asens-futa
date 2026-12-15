@@ -4,6 +4,7 @@ import { CaretRight, Rocket, SealCheck, Trophy } from "@phosphor-icons/react/ssr
 import { getActiveCycle, cycleLabel } from "@/lib/cycles";
 import {
   getMonthlyLeaderboardProjects,
+  getPublishedFeaturedPick,
   getRankedProjectsForCycle,
   getRecentWinners,
 } from "@/lib/queries";
@@ -11,6 +12,7 @@ import { getCurrentStudent } from "@/lib/auth";
 import { Hero } from "@/components/hero";
 import { HomeLeaderboard } from "@/components/home-leaderboard";
 import { RecentWinners } from "@/components/recent-winners";
+import { FeaturedPickSpotlight, FeaturedRubric } from "@/components/featured-pick";
 
 export const metadata: Metadata = {
   title: "Launchpad · Builder of the Week",
@@ -23,10 +25,11 @@ export const dynamic = "force-dynamic";
 export default async function LaunchpadPage() {
   const student = await getCurrentStudent();
   const cycle = await getActiveCycle();
-  const [projects, monthlyProjects, recentWinners] = await Promise.all([
+  const [projects, monthlyProjects, recentWinners, featuredPick] = await Promise.all([
     getRankedProjectsForCycle(cycle.id, student?.id ?? null),
     getMonthlyLeaderboardProjects(cycle.month, cycle.year, student?.id ?? null),
     getRecentWinners(3),
+    getPublishedFeaturedPick(),
   ]);
 
   const votingOpen =
@@ -44,6 +47,8 @@ export default async function LaunchpadPage() {
       />
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+        <FeaturedPickSpotlight pick={featuredPick} />
+
         <HomeLeaderboard
           weeklyProjects={projects}
           monthlyProjects={monthlyProjects}
@@ -52,6 +57,8 @@ export default async function LaunchpadPage() {
         />
 
         <RecentWinners winners={recentWinners} />
+
+        <FeaturedRubric />
 
         {!student ? (
           <div className="glass mt-16 rounded-3xl p-6 sm:p-8">

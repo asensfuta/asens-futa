@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
-import { ArrowLeft, SealCheck as SealCheck, Calendar as Calendar, ArrowUpRight as ArrowUpRight, GithubLogo as GithubLogo, GithubLogo as GithubIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, SealCheck as SealCheck, Calendar as Calendar, ArrowUpRight as ArrowUpRight, GithubLogo as GithubLogo, GithubLogo as GithubIcon, Sparkle } from "@phosphor-icons/react/ssr";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
 import { getActiveCycle } from "@/lib/cycles";
@@ -129,6 +129,14 @@ export default async function ProjectPage({
               <Calendar className="h-3.5 w-3.5" />
               {cycleLabel(project.cycle)}
             </span>
+            {project.approved &&
+              project.cycle.featuredProjectId === project.id &&
+              project.cycle.featuredStatus === "PUBLISHED" && (
+                <span className="glass inline-flex items-center gap-1.5 rounded-full border-gold/40 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-gold">
+                  <Sparkle className="h-3.5 w-3.5" weight="fill" />
+                  AI Featured Pick
+                </span>
+              )}
           </div>
           <p className="mt-3 text-base text-muted-foreground sm:text-lg">
             {project.tagline}
@@ -166,6 +174,19 @@ export default async function ProjectPage({
                 </p>
               </div>
             )}
+            {project.approved &&
+              project.cycle.featuredProjectId === project.id &&
+              project.cycle.featuredStatus === "PUBLISHED" &&
+              project.cycle.featuredReason && (
+                <div className="glass mt-6 rounded-2xl border-gold/30 p-4">
+                  <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-gold">
+                    <Sparkle className="h-3.5 w-3.5" weight="fill" /> Why it was picked
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {project.cycle.featuredReason}
+                  </p>
+                </div>
+              )}
             {project.techStack.length > 0 && (
               <>
                 <h3 className="mt-6 text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
