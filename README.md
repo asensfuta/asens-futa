@@ -21,6 +21,8 @@ Design language: strict black-and-white monochrome over a true `#000000` backgro
 - **Ranking + podium** — live ranked feed with optimistic upvotes, self-vote blocking, vote locking on archived weeks, and a top-3 podium with gold/silver/bronze metallic accents.
 - **Feedback threads** — verified-only comments per project.
 - **Automatic cycles** — a nightly Vercel cron closes each week at 23:00 UTC (00:00 WAT), crowns the winner, archives the cycle, opens the next week. Idempotent and safe to re-run.
+- **AI explainers** — when an admin approves a launch, Gemini generates a short summary shown on the project page (builder edits clear and regenerate it). Fail-soft: no API key or a provider error simply leaves the section absent.
+- **AI Featured Pick** — at the Monday 00:00 WAT rollover, the closed week's approved launches are scored blinded (no builder identity, votes, or links) against a published rubric; the top pick auto-releases as its own spotlight if it clears the score threshold, and admins can retract it. Community votes still crown Builder of the Week.
 - **Winner card** — a shareable PNG winner card is generated server-side (Satori/`@vercel/og`) with the winner's photo, project and vote count.
 - **Archive & hall of fame** — winners-only filter, month/year/week/tech-stack facets, monthly top builders.
 - **Directorate admin** — create cycles, feature winners, moderate projects and comments.
@@ -131,7 +133,7 @@ This repo is **public** and must stay key-free — including git history. Canoni
 
 ## Privacy
 
-Card photos live in memory only for the duration of verification and are never written to disk or the database. Only the extracted name and matric number are stored. Votes are tied to verified students; feedback is department-visible.
+Card photos live in memory only for the duration of verification and are never written to disk or the database. Only the extracted name and matric number are stored. Votes are tied to verified students; feedback is department-visible. AI explainer/judging calls send only project text (title, tagline, description, tech stack) to Google Gemini — never ID-card images, builder identity, vote counts, or links.
 
 ## License
 

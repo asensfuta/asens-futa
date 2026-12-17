@@ -260,6 +260,98 @@ export async function getAllStudentsForAdmin(): Promise<AdminStudentEntry[]> {
   }));
 }
 
+export type PublishedFeaturedPick = {
+  cycleId: string;
+  featuredAt: Date | null;
+  featuredScore: number | null;
+  featuredReason: string | null;
+  cycle: {
+    month: number;
+    year: number;
+    weekNumber: number;
+    startDate: Date;
+    endDate: Date;
+  };
+  project: {
+    id: string;
+    slug: string;
+    title: string;
+    tagline: string;
+    track: string | null;
+    techStack: string[];
+    thumbnailMediaId: string | null;
+    builder: {
+      id: string;
+      fullName: string;
+      matricNumber: string;
+      level: string | null;
+      avatarMediaId: string | null;
+    };
+  };
+};
+
+/**
+ * Most recently released AI Featured Pick (Monday 00:00 WAT rollover),
+ * or null when none is currently published. Retracted picks and picks
+ * whose project was later unapproved/disqualified never surface.
+ */
+export async function getPublishedFeaturedPick(): Promise<PublishedFeaturedPick | null> {
+  const cycle = await db.cycle.findFirst({
+    where: {
+      featuredStatus: "PUBLISHED",
+      featuredProject: { approved: true, disqualified: false },
+    },
+    orderBy: [{ featuredAt: "desc" }, { endDate: "desc" }],
+    select: {
+      id: true,
+      month: true,
+      year: true,
+      weekNumber: true,
+      startDate: true,
+      endDate: true,
+      featuredAt: true,
+      featuredScore: true,
+      featuredReason: true,
+      featuredProject: {
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          tagline: true,
+          track: true,
+          techStack: true,
+          thumbnailMediaId: true,
+          builder: {
+            select: {
+              id: true,
+              fullName: true,
+              matricNumber: true,
+              level: true,
+              avatarMediaId: true,
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!cycle?.featuredProject) return null;
+  const { featuredProject: project, ...cycleFields } = cycle;
+  return {
+    cycleId: cycle.id,
+    featuredAt: cycleFields.featuredAt,
+    featuredScore: cycleFields.featuredScore,
+    featuredReason: cycleFields.featuredReason,
+    cycle: {
+      month: cycleFields.month,
+      year: cycleFields.year,
+      weekNumber: cycleFields.weekNumber,
+      startDate: cycleFields.startDate,
+      endDate: cycleFields.endDate,
+    },
+    project,
+  };
+}
+
 /** Most recent crowned weekly winners for spotlight strips. */
 export async function getRecentWinners(limit = 3): Promise<RecentWinnerEntry[]> {
   return await db.winnerBadge.findMany({

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Calendar as Calendar, Crown, DownloadSimple as DownloadSimple, ShieldWarning as ShieldWarning, Trophy } from "@phosphor-icons/react/ssr";
+import { Calendar as Calendar, Crown, DownloadSimple as DownloadSimple, ShieldWarning as ShieldWarning, Sparkle, Trophy } from "@phosphor-icons/react/ssr";
 import { getCurrentStudent } from "@/lib/auth";
 import { getActiveCycle, cycleLabel, monthName } from "@/lib/cycles";
 import { db } from "@/lib/db";
 import { RolloverButton, DeleteProjectButton } from "@/components/admin-actions";
+import { AdminFeaturedActions } from "@/components/admin-featured-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Directorate Admin" };
@@ -38,7 +39,10 @@ export default async function AdminPage() {
   const archived = await db.cycle.findMany({
     where: { status: "ARCHIVED" },
     orderBy: { startDate: "desc" },
-    include: { winner: { include: { project: { select: { title: true } }, student: { select: { fullName: true } } } } },
+    include: {
+      winner: { include: { project: { select: { title: true } }, student: { select: { fullName: true } } } },
+      featuredProject: { select: { title: true } },
+    },
   });
 
   return (
@@ -134,7 +138,23 @@ export default async function AdminPage() {
                       ? `${c.winner.student.fullName} · ${c.winner.project.title}`
                       : "No winner recorded"}
                   </p>
+                  {c.featuredProject && (
+                    <p className="mt-0.5 inline-flex items-center gap-1 truncate text-xs text-muted-foreground">
+                      <Sparkle className="h-3 w-3 shrink-0 text-gold" /> AI Featured:{" "}
+                      {c.featuredProject.title}
+                      {c.featuredScore !== null &&
+                        ` · ${Math.round(c.featuredScore)}/100`}
+                      {c.featuredStatus === "RETRACTED" && " · retracted"}
+                    </p>
+                  )}
                 </div>
+                {c.featuredProject && c.featuredStatus && (
+                  <AdminFeaturedActions
+                    cycleId={c.id}
+                    projectTitle={c.featuredProject.title}
+                    status={c.featuredStatus}
+                  />
+                )}
                 {c.winner && (
                   <a
                     href={`/api/winner-card/${c.id}`}
