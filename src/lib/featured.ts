@@ -15,32 +15,36 @@ import {
  * Judging input is blinded via `toBlindedJudgeInput` (no builder identity,
  * votes, comments, or URLs).
  *
- * Idempotent: a cycle that already has a featured pick (in any status,
- * including RETRACTED) is never re-judged, so repeated/lazy rollovers
- * cannot replace a published or retracted pick. The publish itself is a
- * guarded `updateMany` (only while no pick exists) to close the race
- * between concurrent rollover calls.
+ * Idempotent by default: a cycle that already has a featured pick (in any
+ * status, including RETRACTED) is never re-judged, so repeated/lazy
+ * rollovers cannot replace a published or retracted pick. The publish
+ * itself is guarded so concurrent writers cannot overwrite each other.
+ * An explicit `force` is reserved for directorate repair actions.
  *
  * Fail-soft by contract (never throws): no eligible projects, AI
  * unavailable, a below-threshold winner, or any provider/DB error all
- * return `null` and leave the cycle pick-less. Callers must invoke this
- * *outside* any DB transaction — the AI call is slow and external, and
- * archiving/crowning must never wait on or roll back with it.
+ * return `null`. Callers must invoke this *outside* any DB transaction —
+ * the AI call is slow and external, and archiving/crowning must never
+ * wait on or roll back with it.
  *
  * `featuredAt` is pinned to the cycle's `endDate` (Monday 00:00 WAT) so
  * the release reads exactly midnight even when rollover runs lazily on
  * that morning's first page load.
  */
-export async function judgeAndPublishFeaturedPick(cycle: {
-  id: string;
-  endDate: Date;
-}): Promise<JudgeResult | null> {
+export async function judgeAndPublishFeaturedPick(
+  cycle: {
+    id: string;
+    endDate: Date;
+  },
+  options: { force?: boolean } = {}
+): Promise<JudgeResult | null> {
   try {
     const existing = await db.cycle.findUnique({
       where: { id: cycle.id },
       select: { featuredProjectId: true, featuredStatus: true },
     });
-    if (!existing || existing.featuredProjectId || existing.featuredStatus) {
+    if (!existing) return null;
+    if (!options.force && (existing.featuredProjectId || existing.featuredStatus)) {
       return null;
     }
 
@@ -71,8 +75,20 @@ export async function judgeAndPublishFeaturedPick(cycle: {
       return null;
     }
 
-    const published = await db.cycle.updateMany({
-      where: { id: cycle.id, featuredProjectId: null, featuredStatus: null },
+    const fresh = await db.cycle.findUnique({
+      where: { id: cycle.id },
+      select: { featuredProjectId: true, featuredStatus: true },
+    });
+    if (!fresh) return null;
+    if (
+      !options.force &&
+      (fresh.featuredProjectId || fresh.featuredStatus)
+    ) {
+      return null;
+    }
+
+    await db.cycle.update({
+      where: { id: cycle.id },
       data: {
         featuredProjectId: result.projectId,
         featuredReason: result.reason,
@@ -82,7 +98,6 @@ export async function judgeAndPublishFeaturedPick(cycle: {
         featuredAt: cycle.endDate,
       },
     });
-    if (published.count === 0) return null;
 
     return result;
   } catch (error) {
