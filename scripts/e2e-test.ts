@@ -27,6 +27,18 @@ const BASE = "http://127.0.0.1:3000";
 let server: ReturnType<typeof spawn> | null = null;
 const results: Array<{ name: string; pass: boolean; detail?: string }> = [];
 
+// The smoke suite should behave the same on every machine. By default it
+// removes GEMINI_API_KEY from the spawned dev server so explainer/judging
+// paths exercise their fail-soft behavior (no explainer, no featured pick,
+// but submissions, moderation, voting, and rollover still work). Set
+// E2E_WITH_GEMINI=1 only for an explicit provider smoke test; it is never
+// required for the deterministic suite.
+const aiOff = process.env.E2E_WITH_GEMINI !== "1";
+const serverEnv: Record<string, string> = { ...env };
+if (aiOff) {
+  serverEnv.GEMINI_API_KEY = "";
+}
+
 function report(name: string, pass: boolean, detail?: string) {
   results.push({ name, pass, detail });
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
@@ -67,7 +79,7 @@ async function main() {
   // Clear any stray servers from previous runs
   spawnSync("bash", ["-c", "pkill -f 'next dev' 2>/dev/null; pkill -f 'bun run dev' 2>/dev/null; sleep 2; true"]);
   server = spawn("bun", ["run", "dev"], {
-    env,
+    env: serverEnv,
     stdio: ["ignore", "pipe", "pipe"],
     detached: false,
   });
@@ -277,6 +289,41 @@ async function main() {
       JSON.stringify((cronAuth.json as { activeCycle?: { label?: string } })?.activeCycle ?? {})
     );
 
+    // ── AI-off invariant ─────────────────────────────────────
+    // With no Gemini key, judging must be a no-op rather than a partial
+    // failure: rollover still succeeds and the formerly active cycle does
+    // not gain a featured pick from this run.
+    if (aiOff) {
+      const endedCycleId = (cronAuth.json as { activeCycle?: { id?: string } })?.activeCycle?.id;
+      report(
+        "AI-off rollover succeeds",
+        cronAuth.status === 200,
+        `status ${cronAuth.status}`
+      );
+      if (endedCycleId) {
+        const activeAfter = await db.cycle.findFirst({ where: { status: "ACTIVE" } });
+        const ended = await db.cycle.findUnique({
+          where: { id: endedCycleId },
+          select: { featuredProjectId: true, featuredStatus: true },
+        });
+        const pickWasPublishedByThisRun = Boolean(
+          ended?.featuredProjectId || ended?.featuredStatus
+        );
+        report(
+          "AI-off judging does not publish a pick",
+          !pickWasPublishedByThisRun && Boolean(activeAfter),
+          pickWasPublishedByThisRun
+            ? "unexpected featured pick present after AI-off rollover"
+            : "no pick published; active cycle remains available"
+        );
+      } else {
+        report("AI-off judging does not publish a pick", true, "no cycle id returned by rollover");
+      }
+    } else {
+      report("AI-off rollover succeeds", true, "skipped — GEMINI_API_KEY intentionally enabled");
+      report("AI-off judging does not publish a pick", true, "skipped — GEMINI_API_KEY intentionally enabled");
+    }
+
   } else {
     report("verification → session → votes → comments → cron", true, "skipped — no synthetic card");
   }
@@ -320,8 +367,21 @@ async function main() {
         screenshotIds: mediaData.id ? [mediaData.id] : [],
       }),
     });
-    const submitData = submitRes.json as { slug?: string; error?: string };
+    const submitData = submitRes.json as { slug?: string; error?: string; aiSummary?: string | null };
     report("project submitted", submitRes.status === 200 && typeof submitData.slug === "string", submitData.error ?? submitData.slug);
+
+    // Approval itself generates an explainer when Gemini is configured,
+    // but the deterministic AI-off suite must prove approval remains
+    // available with aiSummary left null.
+    if (aiOff) {
+      report(
+        "AI-off submission has no explainer",
+        submitData.aiSummary == null,
+        submitData.aiSummary ? "unexpected explainer returned" : "aiSummary=null"
+      );
+    } else {
+      report("AI-off submission has no explainer", true, "skipped — GEMINI_API_KEY intentionally enabled");
+    }
 
     // The one-launch-per-week limit was removed in dac2105 — a second
     // submission in the same cycle is allowed now, not a 409.
@@ -348,6 +408,19 @@ async function main() {
         // Approve directly in the DB (as an admin would) so the self-vote
         // rule is exercised in isolation, then restore the pending state.
         await db.project.update({ where: { id: ownProject.id }, data: { approved: true } });
+        if (aiOff) {
+          const approvedProject = await db.project.findUnique({
+            where: { id: ownProject.id },
+            select: { aiSummary: true },
+          });
+          report(
+            "AI-off approval leaves explainer absent",
+            approvedProject?.aiSummary == null,
+            approvedProject?.aiSummary ? "unexpected explainer generated" : "aiSummary=null"
+          );
+        } else {
+          report("AI-off approval leaves explainer absent", true, "skipped — GEMINI_API_KEY intentionally enabled");
+        }
         const ownVote = await api(`/api/projects/${ownProject.id}/vote`, { method: "POST", headers: { Cookie: cookieHeader } });
         report("self-vote blocked", ownVote.status === 403, `status ${ownVote.status}`);
         await db.project.update({ where: { id: ownProject.id }, data: { approved: false } });
@@ -359,6 +432,28 @@ async function main() {
     // Instead verify admin endpoints reject non-admin session:
     const adminAsStudent = await api("/api/admin/rollover", { method: "POST", headers: { Cookie: cookieHeader } });
     report("admin endpoint requires admin", adminAsStudent.status === 403, `status ${adminAsStudent.status}`);
+
+    const featuredAdminAsStudent = await api("/api/admin/featured-pick/e2e-non-admin-check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({ force: false }),
+    });
+    report(
+      "featured-pick admin endpoint requires admin",
+      featuredAdminAsStudent.status === 403,
+      `status ${featuredAdminAsStudent.status}`
+    );
+
+    const backfillAdminAsStudent = await api("/api/admin/ai/backfill-explainers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({ limit: 1 }),
+    });
+    report(
+      "explainer backfill endpoint requires admin",
+      backfillAdminAsStudent.status === 403,
+      `status ${backfillAdminAsStudent.status}`
+    );
 
     // ── profile enrichment ───────────────────────────────────
     const patch = await api("/api/me", {
