@@ -468,6 +468,31 @@ export async function getWinnerBadgesFor(studentId: string) {
   });
 }
 
+export type BuilderAchievementEntry = {
+  achievementKey: string;
+  title: string;
+  description: string;
+  awardedAt: Date;
+  qualifiedAt: Date;
+};
+
+/** Persisted achievement awards for one builder, most recent first. */
+export async function getAchievementsForBuilder(
+  studentId: string
+): Promise<BuilderAchievementEntry[]> {
+  return await db.builderAchievement.findMany({
+    where: { studentId },
+    select: {
+      achievementKey: true,
+      title: true,
+      description: true,
+      awardedAt: true,
+      qualifiedAt: true,
+    },
+    orderBy: { awardedAt: "desc" },
+  });
+}
+
 export type BuilderDirectoryEntry = {
   id: string;
   fullName: string;

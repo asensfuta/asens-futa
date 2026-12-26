@@ -14,7 +14,8 @@
     "db:seed": "bun prisma/seed.ts",
     "db:wipe": "bun scripts/db-wipe.ts",
     "db:studio": "prisma studio",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "test": "bun test src/lib/achievements src/lib/__tests__"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

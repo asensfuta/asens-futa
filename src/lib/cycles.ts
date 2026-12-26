@@ -114,6 +114,14 @@ async function archiveEndedCycles(now: Date): Promise<number> {
     // judging failure can never block archiving/crowning. Fail-soft:
     // no eligible projects / AI down / below threshold = no pick.
     await judgeAndPublishFeaturedPick({ id: cycle.id, endDate: cycle.endDate });
+    // Deterministic achievements for everyone who participated in the
+    // closed week (plus the Featured owner). Runs after judging so a
+    // just-published pick counts; fail-soft per student and never blocks
+    // archiving. Re-runs are no-ops thanks to the unique constraint.
+    // Lazy import: the achievements service sits below routes that import
+    // this module, so a static import would form a cycle.
+    const { evaluateAchievementsForCycle } = await import("./achievements/service");
+    await evaluateAchievementsForCycle(cycle.id);
     count += 1;
   }
   return count;
