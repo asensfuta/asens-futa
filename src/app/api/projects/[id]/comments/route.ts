@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
+import { tryEvaluateAndAwardForStudent } from "@/lib/achievements/service";
 
 export const runtime = "nodejs";
 
@@ -60,5 +61,8 @@ export async function POST(
       },
     },
   });
+  // Commenting on others' projects can complete Community Contributor.
+  // Self-comments never count (evaluator contract); fail-soft either way.
+  await tryEvaluateAndAwardForStudent(student.id);
   return NextResponse.json({ ok: true, comment });
 }

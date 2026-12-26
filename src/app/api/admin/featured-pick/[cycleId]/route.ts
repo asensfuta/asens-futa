@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
+import { tryEvaluateAndAwardForStudent } from "@/lib/achievements/service";
 
 export const runtime = "nodejs";
 
@@ -65,6 +66,17 @@ export async function POST(
     { id: cycle.id, endDate: cycle.endDate },
     { force }
   );
+  if (result) {
+    // A manual publish can complete Featured Builder for the owner.
+    // Fail-soft: judging already succeeded and must not be masked.
+    const featuredProject = await db.project.findUnique({
+      where: { id: result.projectId },
+      select: { builderId: true },
+    });
+    if (featuredProject) {
+      await tryEvaluateAndAwardForStudent(featuredProject.builderId);
+    }
+  }
   if (!result) {
     return NextResponse.json(
       {

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { RolloverButton, DeleteProjectButton } from "@/components/admin-actions";
 import { AdminFeaturedActions } from "@/components/admin-featured-actions";
 import { AdminExplainerBackfillButton } from "@/components/admin-ai-actions";
+import { AdminAchievementBackfillButton } from "@/components/admin-achievement-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Directorate Admin" };
@@ -100,7 +101,10 @@ export default async function AdminPage() {
               {missingExplainers} approved {missingExplainers === 1 ? "launch" : "launches"} without an explainer
             </p>
           </div>
-          <AdminExplainerBackfillButton />
+          <div className="flex flex-col gap-2.5">
+            <AdminExplainerBackfillButton />
+            <AdminAchievementBackfillButton />
+          </div>
         </div>
       </section>
 
