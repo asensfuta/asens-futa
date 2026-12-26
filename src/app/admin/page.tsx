@@ -8,6 +8,7 @@ import { RolloverButton, DeleteProjectButton } from "@/components/admin-actions"
 import { AdminFeaturedActions } from "@/components/admin-featured-actions";
 import { AdminExplainerBackfillButton } from "@/components/admin-ai-actions";
 import { AdminAchievementBackfillButton } from "@/components/admin-achievement-actions";
+import { AdminFeedbackRetryButton } from "@/components/admin-feedback-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Directorate Admin" };
@@ -48,6 +49,20 @@ export default async function AdminPage() {
   });
   const missingExplainers = await db.project.count({
     where: { approved: true, disqualified: false, aiSummary: null },
+  });
+  const feedbackAttention = await db.weeklyFeedbackReport.findMany({
+    where: { status: { in: ["FAILED", "PENDING"] } },
+    orderBy: { updatedAt: "desc" },
+    take: 10,
+    select: {
+      id: true,
+      projectId: true,
+      cycleId: true,
+      status: true,
+      updatedAt: true,
+      project: { select: { title: true } },
+      cycle: { select: { month: true, year: true } },
+    },
   });
 
   return (
@@ -106,6 +121,34 @@ export default async function AdminPage() {
             <AdminAchievementBackfillButton />
           </div>
         </div>
+
+        {feedbackAttention.length > 0 && (
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+              Weekly feedback needing attention
+            </p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {feedbackAttention.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{r.project.title}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                      {monthName(r.cycle.month)} {r.cycle.year} · {r.status.toLowerCase()}
+                    </span>
+                  </span>
+                  <AdminFeedbackRetryButton
+                    projectId={r.projectId}
+                    cycleId={r.cycleId}
+                    projectTitle={r.project.title}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* Moderation */}

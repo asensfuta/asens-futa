@@ -493,6 +493,54 @@ export async function getAchievementsForBuilder(
   });
 }
 
+export type BuilderFeedbackEntry = {
+  projectId: string;
+  projectTitle: string;
+  projectSlug: string;
+  cycleId: string;
+  cycleLabel: string;
+  status: "PENDING" | "GENERATING" | "COMPLETED" | "FAILED";
+  rubricTotal: number | null;
+  generatedAt: Date | null;
+};
+
+/**
+ * Feedback history for the authenticated dashboard: reports owned by
+ * this builder, newest cycle first. Status-only summary — detailed
+ * content stays behind the authorized project feedback endpoint/panel.
+ */
+export async function getFeedbackForBuilder(
+  studentId: string
+): Promise<BuilderFeedbackEntry[]> {
+  const rows = await db.weeklyFeedbackReport.findMany({
+    where: { builderId: studentId },
+    orderBy: { generatedAt: "desc" },
+    select: {
+      projectId: true,
+      cycleId: true,
+      status: true,
+      rubricTotal: true,
+      generatedAt: true,
+      project: { select: { title: true, slug: true } },
+      cycle: { select: { month: true, year: true } },
+    },
+  });
+  const MONTHS = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  return rows.map((r) => ({
+    projectId: r.projectId,
+    projectTitle: r.project.title,
+    projectSlug: r.project.slug,
+    cycleId: r.cycleId,
+    cycleLabel: `${MONTHS[r.cycle.month - 1] ?? ""} ${r.cycle.year}`,
+    status: r.status,
+    rubricTotal: r.rubricTotal,
+    generatedAt: r.generatedAt,
+  }));
+}
+
 export type BuilderDirectoryEntry = {
   id: string;
   fullName: string;

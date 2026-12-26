@@ -112,8 +112,12 @@ async function archiveEndedCycles(now: Date): Promise<number> {
     // AI Featured Pick for the closed week. Runs after the archive
     // transaction commits, so the slow AI call is never inside it and a
     // judging failure can never block archiving/crowning. Fail-soft:
-    // no eligible projects / AI down / below threshold = no pick.
-    await judgeAndPublishFeaturedPick({ id: cycle.id, endDate: cycle.endDate });
+    // no eligible projects / AI down / below threshold = no pick (but
+    // scores still return for feedback when judging ran).
+    const detailed = await judgeAndPublishFeaturedPick({
+      id: cycle.id,
+      endDate: cycle.endDate,
+    });
     // Deterministic achievements for everyone who participated in the
     // closed week (plus the Featured owner). Runs after judging so a
     // just-published pick counts; fail-soft per student and never blocks
@@ -122,6 +126,18 @@ async function archiveEndedCycles(now: Date): Promise<number> {
     // this module, so a static import would form a cycle.
     const { evaluateAchievementsForCycle } = await import("./achievements/service");
     await evaluateAchievementsForCycle(cycle.id);
+    // Weekly feedback, last: create this cycle's reports (carrying the
+    // judging scores just computed) and generate narratives with
+    // bounded concurrency. Fail-soft throughout — failures park as
+    // FAILED/PENDING rows for admin retry and never affect the archive,
+    // crown, pick, or awards above. Also lazy-imported (module cycle).
+    const { ensureWeeklyFeedbackReports, generateWeeklyFeedbackForCycle } =
+      await import("./feedback");
+    await ensureWeeklyFeedbackReports(cycle.id, {
+      evaluations: detailed?.evaluations ?? new Map(),
+      featuredProjectId: detailed?.winner.projectId ?? null,
+    });
+    await generateWeeklyFeedbackForCycle(cycle.id);
     count += 1;
   }
   return count;

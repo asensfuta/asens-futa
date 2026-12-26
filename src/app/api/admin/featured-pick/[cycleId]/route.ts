@@ -62,22 +62,35 @@ export async function POST(
   }
 
   const { judgeAndPublishFeaturedPick } = await import("@/lib/featured");
-  const result = await judgeAndPublishFeaturedPick(
+  const detailed = await judgeAndPublishFeaturedPick(
     { id: cycle.id, endDate: cycle.endDate },
     { force }
   );
-  if (result) {
+  // judgeAndPublishFeaturedPick now also returns evaluations when the
+  // pick is withheld (below threshold) — so verify the actual publish
+  // against the cycle row instead of inferring it from the result.
+  const after = detailed
+    ? await db.cycle.findUnique({
+        where: { id: cycle.id },
+        select: { featuredProjectId: true, featuredStatus: true, featuredScore: true },
+      })
+    : null;
+  const published =
+    after?.featuredStatus === "PUBLISHED" && after.featuredProjectId
+      ? { projectId: after.featuredProjectId, weightedScore: after.featuredScore ?? 0 }
+      : null;
+  if (published) {
     // A manual publish can complete Featured Builder for the owner.
     // Fail-soft: judging already succeeded and must not be masked.
     const featuredProject = await db.project.findUnique({
-      where: { id: result.projectId },
+      where: { id: published.projectId },
       select: { builderId: true },
     });
     if (featuredProject) {
       await tryEvaluateAndAwardForStudent(featuredProject.builderId);
     }
   }
-  if (!result) {
+  if (!published) {
     return NextResponse.json(
       {
         error:
@@ -91,8 +104,8 @@ export async function POST(
     ok: true,
     featured: {
       cycleId: cycle.id,
-      projectId: result.projectId,
-      score: result.weightedScore,
+      projectId: published.projectId,
+      score: published.weightedScore,
       status: "PUBLISHED",
       at: cycle.endDate,
     },
