@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { Gear as SettingsIcon } from "@phosphor-icons/react/ssr";
 import { getCurrentStudent } from "@/lib/auth";
+import { getAchievementsForBuilder, getFeedbackForBuilder } from "@/lib/queries";
 import { ProfileForm } from "@/components/profile-form";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { VerifyModalTrigger } from "@/components/verify-modal";
+import { AchievementShowcase } from "@/components/achievements";
+import { WeeklyFeedbackHistory } from "@/components/project-feedback-history";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile Settings" };
@@ -28,6 +31,11 @@ export default async function SettingsPage() {
       </div>
     );
   }
+
+  const [achievements, feedbackHistory] = await Promise.all([
+    getAchievementsForBuilder(student.id),
+    getFeedbackForBuilder(student.id),
+  ]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
@@ -67,6 +75,12 @@ export default async function SettingsPage() {
       />
 
       <ChangePasswordForm hasPassword={Boolean(student.passwordHash)} />
+
+      {/* Authenticated dashboard: achievements incl. unearned progress */}
+      <AchievementShowcase earned={achievements} showUnearned heading="Your achievements" />
+
+      {/* Authenticated dashboard: private weekly feedback history */}
+      <WeeklyFeedbackHistory entries={feedbackHistory} />
     </div>
   );
 }

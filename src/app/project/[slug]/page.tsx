@@ -13,6 +13,8 @@ import { UpvoteButton } from "@/components/upvote-button";
 import { CommentSection, type CommentItem } from "@/components/comment-section";
 import { ProjectGallery } from "@/components/project-gallery";
 import { BuilderProjectControls, ShareProjectButton } from "@/components/project-actions";
+import { WeeklyFeedbackPanel } from "@/components/project-feedback";
+import { getWeeklyFeedbackForViewer } from "@/lib/feedback";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +99,14 @@ export default async function ProjectPage({
   const canViewUnapproved =
     Boolean(student?.isAdmin) || (student !== null && project.builderId === student.id);
   if (!project.approved && !canViewUnapproved) notFound();
+
+  // Private weekly feedback: loaded only for the owner/admin path, and
+  // via the single authorized reader (existence-safe). Public metadata,
+  // OG routes, and public APIs never include this data.
+  const feedback =
+    student && (student.isAdmin || project.builderId === student.id)
+      ? await getWeeklyFeedbackForViewer(project.id, project.cycleId, student)
+      : null;
 
   const active = await getActiveCycle();
   const votingOpen =
@@ -210,6 +220,9 @@ export default async function ProjectPage({
             initialComments={initialComments}
             signedIn={Boolean(student)}
           />
+
+          {/* Private weekly feedback (owner/admin only) */}
+          {canViewUnapproved && feedback && <WeeklyFeedbackPanel feedback={feedback} />}
         </div>
 
         {/* Sidebar */}

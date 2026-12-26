@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
 import { ensureProjectExplainer } from "@/lib/explainers";
+import { tryEvaluateAndAwardForStudent } from "@/lib/achievements/service";
 
 export const runtime = "nodejs";
 
@@ -22,7 +23,10 @@ export async function PATCH(
     tagline?: string;
     track?: string | null;
   };
-  const project = await db.project.findUnique({ where: { id }, select: { id: true } });
+  const project = await db.project.findUnique({
+    where: { id },
+    select: { id: true, builderId: true, approved: true, disqualified: true },
+  });
   if (!project) {
     return NextResponse.json({ error: "Project not found." }, { status: 404 });
   }
@@ -57,6 +61,14 @@ export async function PATCH(
     updated.approved && !updated.disqualified
       ? (await ensureProjectExplainer(updated.id)) ?? updated.aiSummary
       : updated.aiSummary;
+
+  // Award evaluation on the approval transition only: the moment a launch
+  // becomes eligible can complete project/cycle achievements. Unapproving
+  // never revokes held awards (insert-only by design). Fail-soft.
+  if (!project.approved && updated.approved && !updated.disqualified) {
+    await tryEvaluateAndAwardForStudent(project.builderId);
+  }
+
   return NextResponse.json({ ok: true, project: { ...updated, aiSummary } });
 }
 

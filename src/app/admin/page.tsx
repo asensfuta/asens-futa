@@ -6,6 +6,9 @@ import { getActiveCycle, cycleLabel, monthName } from "@/lib/cycles";
 import { db } from "@/lib/db";
 import { RolloverButton, DeleteProjectButton } from "@/components/admin-actions";
 import { AdminFeaturedActions } from "@/components/admin-featured-actions";
+import { AdminExplainerBackfillButton } from "@/components/admin-ai-actions";
+import { AdminAchievementBackfillButton } from "@/components/admin-achievement-actions";
+import { AdminFeedbackRetryButton } from "@/components/admin-feedback-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Directorate Admin" };
@@ -44,6 +47,23 @@ export default async function AdminPage() {
       featuredProject: { select: { title: true } },
     },
   });
+  const missingExplainers = await db.project.count({
+    where: { approved: true, disqualified: false, aiSummary: null },
+  });
+  const feedbackAttention = await db.weeklyFeedbackReport.findMany({
+    where: { status: { in: ["FAILED", "PENDING"] } },
+    orderBy: { updatedAt: "desc" },
+    take: 10,
+    select: {
+      id: true,
+      projectId: true,
+      cycleId: true,
+      status: true,
+      updatedAt: true,
+      project: { select: { title: true } },
+      cycle: { select: { month: true, year: true } },
+    },
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
@@ -77,6 +97,58 @@ export default async function AdminPage() {
           Builder of the Week, and the cycle moves to the archive. Use the
           button only for manual adjustments.
         </p>
+      </section>
+
+      {/* AI repair controls */}
+      <section className="glass mt-8 rounded-3xl p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display flex items-center gap-2 text-lg font-medium tracking-tight">
+              <Sparkle className="h-5 w-5 text-gold" /> AI maintenance
+            </h2>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted-foreground">
+              Backfill generates missing explainers for approved launches in
+              bounded batches. Archived cycles without a Featured Pick can be
+              judged from the list below; published picks are protected unless
+              an admin explicitly chooses Re-judge.
+            </p>
+            <p className="mt-2 font-mono text-[11px] text-subtle">
+              {missingExplainers} approved {missingExplainers === 1 ? "launch" : "launches"} without an explainer
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <AdminExplainerBackfillButton />
+            <AdminAchievementBackfillButton />
+          </div>
+        </div>
+
+        {feedbackAttention.length > 0 && (
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+              Weekly feedback needing attention
+            </p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {feedbackAttention.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{r.project.title}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                      {monthName(r.cycle.month)} {r.cycle.year} · {r.status.toLowerCase()}
+                    </span>
+                  </span>
+                  <AdminFeedbackRetryButton
+                    projectId={r.projectId}
+                    cycleId={r.cycleId}
+                    projectTitle={r.project.title}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* Moderation */}
@@ -138,7 +210,7 @@ export default async function AdminPage() {
                       ? `${c.winner.student.fullName} · ${c.winner.project.title}`
                       : "No winner recorded"}
                   </p>
-                  {c.featuredProject && (
+                  {c.featuredProject ? (
                     <p className="mt-0.5 inline-flex items-center gap-1 truncate text-xs text-muted-foreground">
                       <Sparkle className="h-3 w-3 shrink-0 text-gold" /> AI Featured:{" "}
                       {c.featuredProject.title}
@@ -146,15 +218,17 @@ export default async function AdminPage() {
                         ` · ${Math.round(c.featuredScore)}/100`}
                       {c.featuredStatus === "RETRACTED" && " · retracted"}
                     </p>
+                  ) : (
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-subtle">
+                      <Sparkle className="h-3 w-3 shrink-0" /> No AI Featured Pick yet
+                    </p>
                   )}
                 </div>
-                {c.featuredProject && c.featuredStatus && (
-                  <AdminFeaturedActions
-                    cycleId={c.id}
-                    projectTitle={c.featuredProject.title}
-                    status={c.featuredStatus}
-                  />
-                )}
+                <AdminFeaturedActions
+                  cycleId={c.id}
+                  projectTitle={c.featuredProject?.title}
+                  status={c.featuredStatus}
+                />
                 {c.winner && (
                   <a
                     href={`/api/winner-card/${c.id}`}

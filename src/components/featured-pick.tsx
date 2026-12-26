@@ -5,6 +5,7 @@ import { cycleLabel } from "@/lib/cycles";
 import { FEATURED_RUBRIC, FEATURED_RUBRIC_TOTAL, MIN_FEATURED_SCORE } from "@/lib/ai";
 import { Avatar } from "./avatar";
 import { TechPills } from "./tech-pills";
+import { RubricBreakdown } from "./project-feedback";
 
 /**
  * Public spotlight for the most recently released AI Featured Pick.
@@ -97,14 +98,8 @@ export function FeaturedRubric() {
         of the Week.
       </p>
 
-      <div className="mt-6 flex h-2 overflow-hidden rounded-full" aria-hidden="true">
-        {FEATURED_RUBRIC.map((dim) => (
-          <div
-            key={dim.id}
-            className="h-full bg-foreground/70 first:bg-gold"
-            style={{ width: `${(dim.weight / FEATURED_RUBRIC_TOTAL) * 100}%` }}
-          />
-        ))}
+      <div className="mt-6">
+        <RubricBreakdown scores={null} snapshot={null} />
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">

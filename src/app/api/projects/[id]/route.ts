@@ -4,6 +4,7 @@ import { getCurrentStudent } from "@/lib/auth";
 import { isValidMediaRef } from "@/lib/media";
 import { isValidHttpUrl } from "@/lib/utils";
 import { ensureProjectExplainer } from "@/lib/explainers";
+import { tryEvaluateAndAwardForStudent } from "@/lib/achievements/service";
 import { DISCIPLINE_TRACKS } from "@/lib/excos";
 
 const VALID_TRACKS = new Set(DISCIPLINE_TRACKS.map((t) => t.code));
@@ -136,6 +137,10 @@ export async function PATCH(
 
   if (updated.approved) {
     await ensureProjectExplainer(updated.id);
+    // An edit cannot change eligibility (approval state is untouched
+    // here), but evaluating is cheap and keeps awards current if the
+    // project became eligible through a path that missed evaluation.
+    await tryEvaluateAndAwardForStudent(updated.builderId);
   }
 
   return NextResponse.json({ ok: true, slug: updated.slug, id: updated.id });
