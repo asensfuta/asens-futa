@@ -6,6 +6,8 @@ import { getActiveCycle, cycleLabel, monthName } from "@/lib/cycles";
 import { db } from "@/lib/db";
 import { RolloverButton, DeleteProjectButton } from "@/components/admin-actions";
 import { AdminFeaturedActions } from "@/components/admin-featured-actions";
+import { AdminExplainerBackfillButton } from "@/components/admin-ai-actions";
+import { AdminAchievementBackfillButton } from "@/components/admin-achievement-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Directorate Admin" };
@@ -44,6 +46,9 @@ export default async function AdminPage() {
       featuredProject: { select: { title: true } },
     },
   });
+  const missingExplainers = await db.project.count({
+    where: { approved: true, disqualified: false, aiSummary: null },
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
@@ -77,6 +82,30 @@ export default async function AdminPage() {
           Builder of the Week, and the cycle moves to the archive. Use the
           button only for manual adjustments.
         </p>
+      </section>
+
+      {/* AI repair controls */}
+      <section className="glass mt-8 rounded-3xl p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display flex items-center gap-2 text-lg font-medium tracking-tight">
+              <Sparkle className="h-5 w-5 text-gold" /> AI maintenance
+            </h2>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted-foreground">
+              Backfill generates missing explainers for approved launches in
+              bounded batches. Archived cycles without a Featured Pick can be
+              judged from the list below; published picks are protected unless
+              an admin explicitly chooses Re-judge.
+            </p>
+            <p className="mt-2 font-mono text-[11px] text-subtle">
+              {missingExplainers} approved {missingExplainers === 1 ? "launch" : "launches"} without an explainer
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <AdminExplainerBackfillButton />
+            <AdminAchievementBackfillButton />
+          </div>
+        </div>
       </section>
 
       {/* Moderation */}
@@ -138,7 +167,7 @@ export default async function AdminPage() {
                       ? `${c.winner.student.fullName} · ${c.winner.project.title}`
                       : "No winner recorded"}
                   </p>
-                  {c.featuredProject && (
+                  {c.featuredProject ? (
                     <p className="mt-0.5 inline-flex items-center gap-1 truncate text-xs text-muted-foreground">
                       <Sparkle className="h-3 w-3 shrink-0 text-gold" /> AI Featured:{" "}
                       {c.featuredProject.title}
@@ -146,15 +175,17 @@ export default async function AdminPage() {
                         ` · ${Math.round(c.featuredScore)}/100`}
                       {c.featuredStatus === "RETRACTED" && " · retracted"}
                     </p>
+                  ) : (
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-subtle">
+                      <Sparkle className="h-3 w-3 shrink-0" /> No AI Featured Pick yet
+                    </p>
                   )}
                 </div>
-                {c.featuredProject && c.featuredStatus && (
-                  <AdminFeaturedActions
-                    cycleId={c.id}
-                    projectTitle={c.featuredProject.title}
-                    status={c.featuredStatus}
-                  />
-                )}
+                <AdminFeaturedActions
+                  cycleId={c.id}
+                  projectTitle={c.featuredProject?.title}
+                  status={c.featuredStatus}
+                />
                 {c.winner && (
                   <a
                     href={`/api/winner-card/${c.id}`}

@@ -4,6 +4,7 @@ import { getCurrentStudent } from "@/lib/auth";
 import { getActiveCycle } from "@/lib/cycles";
 import { isValidMediaRef } from "@/lib/media";
 import { ensureProjectExplainer } from "@/lib/explainers";
+import { tryEvaluateAndAwardForStudent } from "@/lib/achievements/service";
 import { isValidHttpUrl, slugify, randomSuffix } from "@/lib/utils";
 import { DISCIPLINE_TRACKS } from "@/lib/excos";
 
@@ -147,10 +148,14 @@ export async function POST(req: NextRequest) {
   });
 
   // Admin submissions are auto-approved, so they get their explainer
-  // now; everyone else's generates when an admin approves. Fail-soft.
+  // (and achievement evaluation) now; everyone else's explainer generates
+  // when an admin approves. Fail-soft either way.
   const aiSummary = project.approved
     ? await ensureProjectExplainer(project.id)
     : project.aiSummary;
+  if (project.approved) {
+    await tryEvaluateAndAwardForStudent(project.builderId);
+  }
 
   return NextResponse.json({
     ok: true,

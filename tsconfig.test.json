@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun-types"],
+    "noEmit": true
+  },
+  "include": ["src/lib/achievements/**/*.ts", "src/lib/__tests__/**/*.ts"],
+  "exclude": ["node_modules"]
+}

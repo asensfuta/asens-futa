@@ -4,11 +4,12 @@ import { SealCheck as SealCheck, Calendar as Calendar, GithubLogo as GithubLogo,
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/auth";
 import { getActiveCycle } from "@/lib/cycles";
-import { getProjectsByBuilder, getWinnerBadgesFor } from "@/lib/queries";
+import { getProjectsByBuilder, getWinnerBadgesFor, getAchievementsForBuilder } from "@/lib/queries";
 import { cycleLabel, monthName } from "@/lib/cycles";
 import { fetchGitHubProfile } from "@/lib/github";
 import { formatDate, levelLabel, timeAgo } from "@/lib/utils";
 import { Avatar } from "@/components/avatar";
+import { AchievementShowcase, AchievementCount } from "@/components/achievements";
 import { TechPills } from "@/components/tech-pills";
 import { ProjectCard } from "@/components/project-card";
 
@@ -60,10 +61,11 @@ export default async function BuilderPage({
   const viewer = await getCurrentStudent();
   const canSeeUnapproved =
     Boolean(viewer?.isAdmin) || (viewer !== null && viewer.id === student.id);
-  const [projects, badges, active] = await Promise.all([
+  const [projects, badges, active, achievements] = await Promise.all([
     getProjectsByBuilder(student.id, viewer?.id ?? null, canSeeUnapproved),
     getWinnerBadgesFor(student.id),
     getActiveCycle(),
+    getAchievementsForBuilder(student.id),
   ]);
 
   const github = student.githubUsername
@@ -101,6 +103,7 @@ export default async function BuilderPage({
                 <span className="chip ml-1 rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider text-subtle">
                   Verified
                 </span>
+                <AchievementCount earned={achievements} />
               </p>
               {student.level && (
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -197,6 +200,9 @@ export default async function BuilderPage({
           </div>
         </div>
       </section>
+
+      {/* Achievements (earned only on the public profile) */}
+      <AchievementShowcase earned={achievements} />
 
       {/* Winner badges */}
       {badges.length > 0 && (

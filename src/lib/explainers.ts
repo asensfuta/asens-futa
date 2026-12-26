@@ -50,3 +50,53 @@ export async function ensureProjectExplainer(projectId: string): Promise<string 
     return null;
   }
 }
+
+export type ExplainerBackfillResult = {
+  attempted: number;
+  generated: number;
+  failed: number;
+  remaining: number;
+};
+
+/**
+ * Generate explainers for a bounded oldest-first batch of approved,
+ * non-disqualified projects that do not have one yet. Sequential calls
+ * keep provider load predictable; each project is independently
+ * fail-soft so one provider error does not stop the batch.
+ */
+export async function backfillProjectExplainers(limit = 10): Promise<ExplainerBackfillResult> {
+  const safeLimit = Math.max(1, Math.min(25, Math.floor(limit) || 10));
+  const candidates = await db.project.findMany({
+    where: {
+      approved: true,
+      disqualified: false,
+      aiSummary: null,
+    },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+    take: safeLimit,
+  });
+
+  let generated = 0;
+  let failed = 0;
+  for (const candidate of candidates) {
+    const summary = await ensureProjectExplainer(candidate.id);
+    if (summary) generated += 1;
+    else failed += 1;
+  }
+
+  const remaining = await db.project.count({
+    where: {
+      approved: true,
+      disqualified: false,
+      aiSummary: null,
+    },
+  });
+
+  return {
+    attempted: candidates.length,
+    generated,
+    failed,
+    remaining,
+  };
+}
